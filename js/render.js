@@ -44,8 +44,8 @@ vec4 sky(vec2 s){ ivec2 ip=ivec2(floor(s)); float b=bayer(ip); vec2 c=eyeC(),q=(
  vec3 col=mix(vec3(.035,.02,.075),vec3(.12,.05,.17),smoothstep(0.,.4,v)); col=mix(col,vec3(.34,.07,.17),smoothstep(.36,.75,v)); col=mix(col,vec3(.78,.2,.17),smoothstep(.72,1.15,v)); float g=smoothstep(.75,1.2,v)*.25;
  float st=h21(floor(s)*vec2(1.37,.731)+17.3); if(st>.9985&&v<.35) col+=.45*step(.3,fract(st*991.+uT*.2));
  // párpados
- float R=45.; float op=uBlink*(1.-smoothstep(0.,.7,uRaise)); float lid=op*31.*(1.-pow(abs(q.x)/R,2.2)); float up=-lid*1.05, dn=lid*.95;
- if(r<R+2.){ vec3 e; float k=0.;
+ float R=max(.5,45.*clamp(1.+uBlink,0.,1.)); float op=max(uBlink,0.)*(1.-smoothstep(0.,.7,uRaise)); float lid=op*31.*(1.-pow(abs(q.x)/R,2.2)); float up=-lid*1.05, dn=lid*.95;
+ if(r<R+2.&&R>1.){ vec3 e; float k=0.;
   if(q.y>up&&q.y<dn&&abs(q.x)<R){ vec2 look=clamp(vec2((uPriest.x-uCam.x-c.x)*.045,7.),vec2(-15.),vec2(15.,8.)); vec2 p=q-look; float ir=length(p*vec2(1.,.96)); 
    float a2=atan(p.y,p.x); float ve=abs(fract(an*3.2+vn(vec2(an*9.,r*.14))*1.3)-.5);
    e=mix(vec3(.93,.72,.55),vec3(.72,.22,.2),smoothstep(14.,44.,r)); if(ve<.05+.0016*r&&r>20.) e=vec3(.62,.07,.11); k=.35;
@@ -94,7 +94,7 @@ void main(){ vec2 s=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y); ivec2 f=ivec2(g
  if(uCurse.w>0.){ // el conjuro: una nube negra con venas rojas que se traga la nave
   vec2 q=wpos-uCurse.xy; float an=atan(q.y,q.x),d=length(q*vec2(1.,1.15)); vec2 st=q*.021+vec2(sin(d*.02-uT*1.6),cos(d*.017+uT*1.3))*.55; float n=fbm(st-uT*.25),n2=fbm(q*.05+vec2(uT*.9,-uT*.6)+n*2.);
   float k=clamp((uCurse.z-d)/70.+(n-.5)*2.4,0.,1.)*uCurse.w; k*=.55+.45*n; float ed=smoothstep(95.,0.,abs(uCurse.z-d+(n-.5)*120.)); float ve=smoothstep(.045,.0,abs(n2-.5))*k;
-  vec3 cc=mix(vec3(.030,.004,.026),vec3(.30,.02,.05),smoothstep(.5,.85,n2)); cc=mix(cc,vec3(1.,.16,.12),ve*.8); col=mix(col,cc,floor(clamp(k*1.15,0.,1.)*7.+b)/7.); col+=vec3(.9,.10,.06)*ed*floor(uCurse.w*n*5.+b)/5.*.8; glow=mix(glow,ve*.9,k)+ed*.25*uCurse.w; }
+  vec3 cc=mix(vec3(.030,.004,.026),vec3(.30,.02,.05),smoothstep(.5,.85,n2)); cc=mix(cc,vec3(1.,.16,.12),ve*.8); col=mix(col,cc,floor(clamp(k*1.15,0.,1.)*7.+b)/7.); col+=vec3(.9,.10,.06)*ed*floor(uCurse.w*n*5.+b)/5.*mix(.42,.8,smoothstep(60.,200.,uCurse.z)); glow=mix(glow,ve*.9,k)+ed*.25*uCurse.w; }
  o=vec4(col,clamp(glow,0.,1.)); }`;
 const FS_BLUR = HEAD + `uniform sampler2D uS; uniform vec2 uD; uniform int uFirst; out vec4 o;
 void main(){ vec2 px=1./vec2(textureSize(uS,0)); vec2 uv=gl_FragCoord.xy/(uFirst==1?vec2(textureSize(uS,0))*.5:vec2(textureSize(uS,0))); vec3 c=vec3(0.); float W=0.;
@@ -130,6 +130,8 @@ class Renderer {
     this.pd = new Float32Array(900 * 8); this.pb = gl.createBuffer(); this.pva = gl.createVertexArray(); gl.bindVertexArray(this.pva); gl.bindBuffer(gl.ARRAY_BUFFER, this.pb); gl.bufferData(gl.ARRAY_BUFFER, this.pd.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 2; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); }
     this.resize();
   }
+  // Sustituye un dibujo del atlas por otro del mismo tamaño
+  patch(name, s) { const a = this.at[name], gl = this.gl, n = a.w * a.h * 4; if (!this.pa || this.pa.length !== n) { this.pa = new Uint8Array(n); this.pn = new Uint8Array(n); } else { this.pa.fill(0); this.pn.fill(0); } s.bake(this.pa, this.pn, a.w, 0, 0); gl.activeTexture(gl.TEXTURE0); for (const [t, d] of [[this.tA, this.pa], [this.tN, this.pn]]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, a.x, a.y, a.w, a.h, gl.RGBA, gl.UNSIGNED_BYTE, d); } }
   tex(w, h, int, fmt, data, filt) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, int, w, h, 0, fmt, gl.UNSIGNED_BYTE, data); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filt || gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; }
   fbo(w, h, n, filt) { const gl = this.gl, f = gl.createFramebuffer(), t = []; gl.bindFramebuffer(gl.FRAMEBUFFER, f); for (let i = 0; i < n; i++) { t.push(this.tex(w, h, gl.RGBA8, gl.RGBA, null, filt)); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t[i], 0); } gl.drawBuffers(t.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); return { f, t, w, h }; }
   resize() {

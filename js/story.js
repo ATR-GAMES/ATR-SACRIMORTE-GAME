@@ -7,7 +7,7 @@ const PARISH = [[0, 1, 0, 0], [0, 0, 1, 0], [2, 1, 2, 0], [4, 1, 1, 1], [4, 0, 0
 
 function Story(g) {
   const { pr, fx, cam, emit, boom, dust, keys } = g, $ = id => document.getElementById(id), box = $('say'), who = box.querySelector('b'), txt = box.querySelector('span'), hint = $('hint'), hud = $('hud');
-  const S = { on: false, lock: false, noVision: false, cam: null, fr: null, raise: null, indoor: 0, curse: [0, 0, 0, 0], hole: [CAT.hole, 372 - DOME.hole, 0], eye: 1, dark: 0, demon: null, foes: [], allAlive: false, maxHp: 6, hp: 6, auto: null, alarm: false, taint: 0, phase: '' };
+  const S = { on: false, lock: false, noVision: false, cam: null, fr: null, raise: null, indoor: 0, curse: [0, 0, 0, 0], hole: [CAT.hole, 372 - DOME.hole, 0], eye: 1, moon: 1, dark: 0, demon: null, foes: [], allAlive: false, maxHp: 6, hp: 6, auto: null, alarm: false, taint: 0, phase: '' };
   let gen = null, wait = 0, until = null, next = false, t = 0, L = null, flicker = 0;
 
   // --- texto
@@ -83,27 +83,33 @@ function Story(g) {
     hit(1, 9); yield .85; shed(20); fx.shake = 3; yield .25; hit(2, 13); for (let i = 0; i < 5; i++) { yield .15; fx.shake = 4 + i * 1.5; shed(14, 480, 100); }
     // revienta: el demonio llena el boquete, mira, y se deja caer
     crash(); fx.shake = 20; fx.stop = .16; S.flash = 1; boom(CAT.hole, 540, 120, 300, [.5, .42, .36, .1]); for (let i = 0; i < 190; i++) emit(CAT.hole + (Math.random() - .5) * 130, 400 + Math.random() * 40, 490 + Math.random() * 110, { vx: (Math.random() - .5) * 260, vz: 60 - Math.random() * 220, g: 420, life: 2, s: 2 + Math.random() * 4 | 0, c0: [.34, .29, .28, .1] });
-    const d = S.demon = { x: CAT.hole, y: 428, z: 560, pose: 6, t: 0 }; yield* tween(.5, u => { d.z = 560 - 150 * (1 - (1 - u) ** 3); });
-    for (let i = 0; i < 6; i++) { d.z = 410 - i; fx.shake = 2.5; shed(8, 470, 90); yield .17; }
-    camAt(CAT.hole - 160, -14, 7);
-    yield* tween(.5, u => { d.z = 404 * (1 - u * u); }); S.flashZ = 180; d.z = 0; d.pose = 0; fx.shake = 18; fx.stop = .16; dust(40, 150, d.x); boom(d.x, 6, 60, 260, [.5, .42, .40, .1]); boom(d.x, 12, 30, 200, [.9, .2, .1, .8]);
+    const rig = new Demon(), d = S.demon = { x: CAT.hole, y: 371.9, z: 330, t: 0, rig }, go = (n, w) => rig.go(n, w); rig.snap('above'); rig.split = true; yield 1;
+    for (const g0 of ['grip1', 'grip2']) { go(g0, 17); yield .2; fx.shake = 10; fx.stop = .05; shed(50, 455, 100); yield .62; } // una garra, luego la otra
+    go('peek', 3.4); for (let i = 0; i < 7; i++) { fx.shake = 2; shed(7, 450, 90); yield .24; } go('open', 13); yield .5; go('hunt', 7); yield .85;
+    go('roar0', 11); yield .16; rig.jit = 1; S.flash = .35; S.flashZ = 480; for (let i = 0; i < 9; i++) { fx.shake = 9 - i * .6; shed(16, 480, 110); for (let k = 0; k < 14; k++) emit(d.x + (Math.random() - .5) * 16, 430, 465, { vx: (Math.random() - .5) * 240, vz: -60 - Math.random() * 130, life: .5, s: 2, c0: [1, .16, .08, .9] }); yield .1; }
+    // se arranca del agujero, cae en picado, frena con las alas y clava las manos
+    rig.jit = 0; rig.split = false; go('dive', 13); d.y = 428; d.z += 56; fx.shake = 12; shed(80, 460, 100); boom(d.x, d.z + 80, 40, 200, [.5, .42, .36, .1]); camAt(CAT.hole - 125, -14, 6);
+    yield* tween(.46, u => { d.z = lerp(386, 104, u * u); }); go('brake', 20); dust(26, 170, d.x); yield* tween(.42, u => { d.z = 104 - Math.sin(u * 3.14) * 22 + u * 8; }); go('land', 19); yield* tween(.13, u => { d.z = 112 * (1 - u * u); });
+    S.flashZ = 180; d.z = 0; fx.shake = 18; fx.stop = .16; dust(40, 150, d.x); boom(d.x, 6, 60, 260, [.5, .42, .40, .1]); boom(d.x, 12, 30, 200, [.9, .2, .1, .8]);
     for (const f of S.foes) { setSt(f, 'scared'); f.vx = Math.sign(f.x - d.x) * 150; } S.raise = .86;
-    yield .9; S.auto = [[CAT.altar - 34, 449], [CAT.altar + 40, 449], [CAT.front, 426]]; d.pose = 1; while (S.auto) yield 0; yield .3; // sale de detrás del altar y se planta ante los suyos
-    const D = function* (s) { d.talk = true; yield* say('El demonio', s, true); d.talk = false; };
-    yield* D('Cuarenta años rezando, padre. Por fin he venido a contestar.');
+    yield .85; go('loom0', 5); yield .8; go('reveal', 8); yield .3; rig.jit = .7; fx.shake = 9; dust(24, 190, d.x); boom(d.x, 130, 40, 230, [.9, .16, .08, .8]); yield .9; rig.jit = 0; go('base', 5);
+    S.auto = [[CAT.altar - 34, 449], [CAT.altar + 40, 449], [CAT.front, 426]]; while (S.auto) yield 0; yield .3; // sale de detrás del altar y se planta ante los suyos
+    const D = function* (s, pose, later, w = 7) { go(pose, w); d.later = later && [d.t + later[0], later[1], later[2] || 10]; rig.talk = 1; yield* say('El demonio', s, true); rig.talk = 0; d.later = null; };
+    yield* D('Cuarenta años rezando, padre. Por fin he venido a contestar.', 'point', [2.1, 'scorn', 6]); go('base', 5);
     pr.face = 1; yield* say('El padre', 'Esta es la casa de Dios. Aquí no tienes poder.');
-    yield* D('¿Casa? Yo solo veo velas. Y las velas se derriten.'); hush(); yield .4;
+    yield* D('¿Casa? Yo solo veo velas. Y las velas se derriten.', 'scorn', [1.7, 'crush']); hush(); go('base', 5); yield .4;
     // el conjuro
-    S.phase = 'conjuro'; d.cast = true; camAt(CAT.hole - 150, 14, 2); S.curse = [CAT.hole, 250, 12, 1]; fx.shake = 4;
-    yield* D('Que se apague el sol.'); S.allAlive = false;
+    S.phase = 'conjuro'; d.cast = true; camAt(CAT.hole - 150, 14, 2); S.curse = [CAT.hole, 308, 12, 1]; fx.shake = 4;
+    yield* D('Que se apague el sol.', 'sky', [1.05, 'skyShut', 14]); S.allAlive = false;
     yield* tween(.8, u => { S.curse[2] = 12 + u * 70; S.raise = .86 - u * .26; fx.shake = 3 + u * 3; });
-    yield* D('Que la carne sea cera.'); yield* D('Que quien te amó, te devore.'); hush();
+    yield* D('Que la carne sea cera.', 'claws'); yield* D('Que quien te amó, te devore.', 'offer'); hush(); go('coil', 9); fx.shake = 2; yield .6; go('burst', 20); rig.jit = .8; yield .08;
     fx.shake = 14; S.flash = .8; let hitP = false;
     yield* tween(2.6, u => { const r = S.curse[2] = 82 + ease(u) * 860; corrupt(r); fx.shake = 8 * (1 - u) + 3; S.raise = .6 * (1 - smooth(.1, .62, u)); for (const f of S.foes) if (f.st === 'scared' && Math.abs(f.x - CAT.hole) < r - 40) { setSt(f, 'turn'); f.face = Math.random() < .5 ? 1 : -1; } if (!hitP && CAT.hole - pr.x < r - 30) { hitP = true; S.fr = 'k'; boom(pr.x, 60, 30, 80, [.9, .1, .1, .8]); } });
-    d.cast = false; d.pose = 1; camAt(CAT.hole - 170, 0, 2); yield* tween(2.2, u => { S.curse[3] = 1 - ease(u) * .92; corrupt(2000); }); 
-    yield* D('A ti te dejo una vela, para que los veas venir. Tú arderás el último.'); hush();
+    d.cast = false; rig.jit = 0; go('base', 4); camAt(CAT.hole - 170, 0, 2); yield* tween(2.2, u => { S.curse[3] = 1 - ease(u) * .92; corrupt(2000); }); 
+    yield* D('A ti te dejo una vela, para que los veas venir. Tú arderás el último.', 'loom', null, 4); hush(); go('base', 5); yield .5;
     // asciende y se queda de luna
-    d.pose = 6; dust(30, 120, d.x); fx.shake = 8; yield .35; camAt(CAT.hole - 40, 402, 2.6); yield* tween(1.7, u => { d.z = ease(u) * 700; S.curse[3] = .08 * (1 - u); }); S.demon = null; S.curse[3] = 0; yield .4;
+    go('crouch', 10); yield .42; camAt(CAT.hole - 40, 402, 2.1); const up0 = [0, 150, 290, 386]; for (let i = 0; i < 3; i++) { go('beat', 19); dust(30 - i * 8, 190, d.x); fx.shake = 8 - i * 2; yield* tween(.34, u => { d.z = lerp(up0[i], up0[i + 1] - 14, 1 - (1 - u) ** 2); }); if (i < 2) { go('lift', 17); yield* tween(.24, u => { d.z = up0[i + 1] - 14 + Math.sin(u * 3.14) * 5 + u * 14; }); } }
+    go('leave', 15); yield* tween(.2, u => { d.z = 372 + u * 14; }); d.y = 371.9; d.z = 330; shed(40, 480, 100); fx.shake = 6; yield* tween(.5, u => { d.z = 330 + u * u * 300; S.curse[3] = .08 * (1 - u); }); S.demon = null; S.curse[3] = 0; yield .4;
     yield* tween(.9, u => { S.eye = u; }); yield 1.3; camAt(pr.x + 150, 0, 2.6); yield 1.1;
     yield* say('El padre', 'Hermanos… Perdonadme.'); hush(); gen = fight();
   }
@@ -129,10 +135,13 @@ function Story(g) {
     skipScene() { if (!S.on || !S.lock || !gen) return; if (S.phase === 'misa' || S.phase === 'conjuro') { if (!S.foes.length) cast(); pr.x = CAT.front; pr.y = 426; S.auto = null; gen = fight(); wait = 0; } },
     steer() { const a = S.auto; if (!a) return null; const dx = a[0][0] - pr.x, dy = a[0][1] - pr.y, d = Math.hypot(dx, dy * 1.6); if (d < 5) { a.shift(); if (!a.length) { S.auto = null; pr.face = 1; } return [0, 0]; } return [clamp(dx / 8, -1, 1), clamp(dy / 5, -1, 1)]; },
     update(dt) { if (!S.on) return; t += dt; S.safe = Math.max(0, (S.safe || 0) - dt); S.flash = Math.max(0, (S.flash || 0) - dt * 2.5); if (S.allAlive) { const W = LV.W >> 3; for (let y = 40; y < LV.H >> 3; y++) { g.life.fill(1, y * W + (CAT.x0 >> 3), (y + 1) * W); if (S.taint) for (let x = (CAT.hole - 200) / 8 | 0; x < (CAT.hole + 200) / 8; x++) g.life[y * W + x] = smooth(S.taint - 70, S.taint + 40, Math.hypot(x * 8 - CAT.hole, (y * 8 - 424) * 1.4)); } if (S.demon && S.demon.z === 0) S.taint = Math.min(130, S.taint + dt * 260); }
-      const d = S.demon; if (d) { d.t += dt; if (d.z === 0 && d.pose !== 0) d.pose = d.cast ? 4 + ((d.t * 7 | 0) & 1) : d.talk && (d.t * 6 | 0) % 3 ? 3 : 1 + ((d.t * 1.6 | 0) & 1); if (Math.random() < dt * 22) emit(d.x + (Math.random() - .5) * 70, d.y + .5, d.z + 20 + Math.random() * 170, { vz: 24, life: .9, s: 2, c0: [.55, .04, .05, .5] }); }
+      S.moon = S.demon || S.allAlive ? 0 : Math.min(1, S.moon + dt * 2);
+      if (S.hole[2]) S.hole[2] += ((S.demon ? .28 : 1) - S.hole[2]) * Math.min(1, dt * 3); // el haz del boquete no debe velar al demonio
+      const d = S.demon; if (d) { d.t += dt; if (d.later && d.t > d.later[0]) { d.rig.go(d.later[1], d.later[2]); d.later = null; } if (d.rig.update(dt) || !d.rig.p) { const R = g.R(); d.rig.draw(); R.patch('demon', d.rig.sp); if (d.rig.split) R.patch('demonF', d.rig.fr); } if (Math.random() < dt * 22) emit(d.x + (Math.random() - .5) * 70, d.y + .5, d.z + 20 + Math.random() * 170, { vz: 24, life: .9, s: 2, c0: [.55, .04, .05, .5] }); }
       updateFoes(dt); if (S.hp > 0 && S.phase === 'combate' && (t * 8 | 0) !== ((t - dt) * 8 | 0)) drawHud();
       wait -= dt; for (let i = 0; gen && wait <= 0 && i < 4; i++) { const G = gen, r = G.next(); if (gen !== G) { wait = 0; continue; } if (r.done) { gen = null; break; } wait = r.value || 0; if (!wait) break; } },
-    sprites(sp) { if (!S.on) return; for (const f of S.foes) { if (f.st === 'wax') sp.push({ s: 'wax0', x: f.x, y: f.y, flip: f.face < 0 }); else if (f.st === 'melt') { sp.push({ ...body(f), mix: f.mix }); sp.push({ s: 'wax0', x: f.x, y: f.y - .05, flip: f.face < 0, mix: -Math.max(.001, f.mix) }); } else sp.push(body(f)); } const d = S.demon; if (d) sp.push({ s: 'demon' + d.pose, x: d.x, y: d.y, zo: d.z }); },
-    lights(a) { const d = S.demon; if (d) a.push({ x: d.x - 14, y: d.y + 20, z: d.z + 150, r: d.cast ? 300 : 180, c: d.cast ? [1.5, .2, .15] : [.8, .16, .12] }); if (S.flash > 0) a.push({ x: CAT.hole, y: 440, z: S.flashZ || 180, r: 620, c: [2.2 * S.flash, 1.5 * S.flash, 1.3 * S.flash] }); }
+    sprites(sp) { if (!S.on) return; for (const f of S.foes) { if (f.st === 'wax') sp.push({ s: 'wax0', x: f.x, y: f.y, flip: f.face < 0 }); else if (f.st === 'melt') { sp.push({ ...body(f), mix: f.mix }); sp.push({ s: 'wax0', x: f.x, y: f.y - .05, flip: f.face < 0, mix: -Math.max(.001, f.mix) }); } else sp.push(body(f)); } const d = S.demon; if (d && d.rig.p) { sp.push({ s: 'demon', x: d.x, y: d.y, zo: d.z }); if (d.rig.split) sp.push({ s: 'demonF', x: d.x, y: 428, zo: d.z + 428 - d.y }); } },
+    lights(a) { const d = S.demon; if (d && d.rig.p) { const q = d.rig.p, i = .25 + q.glow * .5, hx = d.x + q.lean + q.hx, hz = d.z + q.sh + q.hz; // brasa del pecho hacia el suelo, velas por detrás y un filo pálido que separa el hueso
+        a.push({ x: d.x + q.lean * .6, y: d.y + 46, z: d.z + 14, r: 130 + q.glow * 90, c: [i * 1.1, i * .15, i * .1] }); a.push({ x: hx, y: d.y - 26, z: hz + 46, r: 130, c: [.8 * q.fire, .13 * q.fire, .1 * q.fire] }); a.push({ x: hx - 46, y: d.y + 34, z: hz + 34, r: 118, c: [.62, .6, .66] }); } if (S.flash > 0) a.push({ x: CAT.hole, y: 440, z: S.flashZ || 180, r: 620, c: [2.2 * S.flash, 1.5 * S.flash, 1.3 * S.flash] }); }
   });
 }
