@@ -33,6 +33,9 @@ const DPOSE = {
   crouch: { sh: 100, hip: 54, yaw: 0, hx: 0, hz: 28, gx: 0, gy: 1, lx: 70, lz: 30, la: -.6, rx: 70, rz: 30, ra: -.6, wing: .95, flap: 1.2, flare: .8 },
   beat: { sh: 162, hip: 100, yaw: 0, hx: 0, hz: 46, gx: 0, gy: 1, lx: 66, lz: 76, la: -1.2, rx: 66, rz: 76, ra: -1.2, wing: 1, flap: -1.1, air: 1, drag: -.6 },
   lift: { sh: 158, hip: 98, yaw: 0, hx: 0, hz: 44, gx: 0, gy: 1, lx: 60, lz: 84, la: -1.2, rx: 60, rz: 84, ra: -1.2, wing: .9, flap: 1.1, air: 1, drag: -.4 },
+  gather: { sh: 104, hip: 56, yaw: -.1, hx: 0, hz: 12, gx: 0, gy: -.6, lid: .5, jaw: .15, lx: 44, lz: 96, la: 2, lc: 1, rx: 44, rz: 92, ra: 2, rc: 1, wing: .5, flap: -.7, chest: .5, glow: 1.5, fire: .3, flare: .6 },
+  rocket: { sh: 158, hip: 100, yaw: 0, hx: 0, hz: 34, gx: 0, gy: 1, lid: 1, jaw: .6, lx: 36, lz: 246, la: 1.7, lc: .1, rx: 36, rz: 246, ra: 1.7, rc: .1, wing: .06, air: 1, drag: -1.2, chest: .5, glow: 1.4, fire: 2 },
+  smash: { sh: 160, hip: 98, yaw: 0, hx: 0, hz: 42, gx: 0, gy: .2, lid: 1, jaw: 1, lx: 118, lz: 206, la: .8, lc: 0, rx: 118, rz: 206, ra: .8, rc: 0, wing: 1, flap: .9, air: 1, drag: -.5, chest: 1, glow: 1.6, fire: 2 },
   leave: { sh: 156, hip: 100, yaw: 0, hx: 0, hz: 40, gx: 0, gy: -.6, lx: 40, lz: 90, rx: 40, rz: 90, wing: .12, flap: .2, air: 1, drag: -1 }
 };
 for (const k in DPOSE) if (k !== 'base') DPOSE[k] = { ...DPOSE.base, ...DPOSE[k] };

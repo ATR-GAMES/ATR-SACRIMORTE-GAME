@@ -92,10 +92,10 @@ const st = stars.get(x + ',' + j); if (st && t < .74) return [M.OCRE, st + far *
       return [M.BLUE, 1.5 + far * (1.9 - t) + light + (vnoise(x / 15, j / 9, 5) - .5) * .9 - smooth(.22, .05, t) * 1.1, nx]; }
     if (r > .195) return r > .236 ? [M.STONE, 1.6] : [M.OCRE, r > .21 ? 6 + far * .5 : 4, nx, .8, .2];
 const lx = Math.abs(x + .5 - cx), lj = j - zo; return lx < 1.6 || Math.abs(lj - 5) < 1.3 ? [M.OCRE, 4.4, 0, 1, .3] : [M.GLASS2, 7, 0, 1, .95]; };
-  const H = BAY_H - SPRING, sp = new Spr(W, H, cx, BAY_H - 1), E = (x, j) => Math.hypot((x - cx) / 92, (j - DOME.hole) / 72) + (vnoise(x / 13, j / 10, 7) - .5) * .5 + (vnoise(x / 4, j / 4, 8) - .5) * .12;
+  const H = BAY_H - SPRING, sp = new Spr(W, H, cx, BAY_H - 1), hk = dmg > 3 ? 1.6 : 1, hj = dmg > 3 ? 494 : DOME.hole, E = (x, j) => Math.hypot((x - cx) / 92 / hk, (j - hj) / 72 / hk) + (vnoise(x / 13, j / 10, 7) - .5) * .5 + (vnoise(x / 4, j / 4, 8) - .5) * .12;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const j = BAY_H - 1 - y; let q = base(x, j), c = crack.get(x + ',' + j); if (!q) continue;
-    if (dmg === 3) { const e = E(x, j), [r, th] = ringAt(x + .5 - cx, j), w = Math.abs((th / 6.2832 * N + 40.5) % 1 - .5) * 2, rib = w > .8 && r > .3;
+    if (dmg >= 3) { const e = E(x, j), [r, th] = ringAt(x + .5 - cx, j), w = Math.abs((th / 6.2832 * N + 40.5) % 1 - .5) * 2, rib = w > .8 && r > .3;
       if (e < .92) { if (!(rib && e > .55 + hash(Math.floor(th / 6.2832 * N + 41), 4) * .4)) continue; q = [q[0], q[1] - 1.5]; } else if (e < 1.05) q = j < DOME.hole - 6 ? [M.STONE, e < .97 ? 6.6 : 4] : [M.STONE, e < .97 ? 2.4 : 1.2]; else if (e < 1.12) q = [M.STONE, .8]; else if (e < 1.5 && vnoise(x / 5, j / 5, 3) > .76) q = [M.STONE, 1]; }
     if (c !== undefined) q = dmg === 2 && c > .22 ? [M.CRIM, 4 + c * 3, 0, 1, .5 + c * .5] : [M.TAR, .8]; else if (dmg && crack.has((x - 1) + ',' + (j + 1))) q = [q[0], q[1] + 1.2, q[2], q[3], q[4]];
     sp.set(x, y, q[0], Math.max(.15, q[1]), q[2] || 0, q[3] === undefined ? .8 : q[3], q[4] || 0); }
@@ -107,7 +107,7 @@ function catBay(type) {
   const W = CAT.bay, H = SPRING + 1, sp = new Spr(W, H, 0, H - 1), L0 = type === 1 ? WALL : 0, cx = (L0 + W) / 2, hw = (W - L0) / 2, base = H - 1, G = GLASS(), Z = y => base - y;
   sp.area(L0, 0, W, base, (x, y) => bayWall(x, Z(y), cx, hw));
   const glass = (x0, y0, w, h, seed) => sp.area(x0 - w - 5, y0 - h - 5, x0 + w + 5, y0 + 5, (x, y) => {
-    const j = y0 - y, u = Math.abs(x - x0) / w; if (arch(u, j, h)) { const X = x - x0, d = Math.hypot(X, (j - h * .62) * .9);
+    const j = y0 - y, u = Math.abs(x - x0) / w; if (arch(u, j, h)) { if (type === 4) { const lead = x === x0 || j % 22 === 0, n = vnoise(x / 6 + 40, j / 9, 33 + seed) + u * u * .34 + (j < 14 ? .22 : 0); if (n < .7 && !(lead && vnoise(x / 9, j / 12, 50 + seed) > .62)) return [0, 0]; } const X = x - x0, d = Math.hypot(X, (j - h * .62) * .9);
       if (X === 0 || j % 22 === 0 || Math.abs(d - w * .72) < .8) return [M.IRON, 1]; // figura: un sol en lo alto y rombos debajo
       if (d < w * .72) return d < w * .34 ? [M.GLASS2, 7, 0, 1, .95] : [(Math.atan2(j - h * .62, X) * 2.6 + 20 | 0) & 1 ? M.GLASS2 : M.GLASS1, 6, 0, 1, .85];
       const q = Math.abs(((X + 60) % 12) - 6) + Math.abs(((j + 60) % 22) - 11) * .55; if (Math.abs(q - 5) < .6) return [M.IRON, 1.4];
@@ -115,10 +115,10 @@ function catBay(type) {
     return arch(Math.abs(x - x0) / (w + 4), j + 4, h + 8) ? [M.STONE, j < 0 ? 5.6 : 4.8 - (x - x0) / w, 0, .8] : null; });
   const niche = x0 => { sp.area(x0 - 15, base - 92, x0 + 15, base - 14, (x, y) => { const j = base - 14 - y, u = Math.abs(x - x0); return arch(u / 11, j, 72) ? [M.TAR, 2.4 - j * .012] : arch(u / 15, j, 78) ? [M.STONE, 4.8 - (x - x0) * .08, 0, .8] : null; });
     sp.limb(x0, base - 18, x0, base - 50, 6, 4.6, M.STONE, 4); sp.ell(x0, base - 57, 4.2, 4.8, M.STONE, 4.4); sp.limb(x0 - 4, base - 46, x0 + 1, base - 38, 1.8, 1.6, M.STONE, 5); for (const f of [-3, 1, 4]) sp.line(x0 + f, base - 36, x0 + f * 1.2, base - 17, M.STONE, 2.4); };
-  if (type === 0) { glass(cx - 36, base - 108, 25, 182, 0); glass(cx + 36, base - 108, 25, 182, 1); for (const k of [-62, 0, 62]) niche(cx + k);
+  if (type === 0 || type === 4) { glass(cx - 36, base - 108, 25, 182, 0); glass(cx + 36, base - 108, 25, 182, 1); for (const k of [-62, 0, 62]) niche(cx + k);
     sp.area(17, base - 106, W - 17, base - 97, (x, y) => [M.STONE, y < base - 103 ? 5.6 : 2, 0, .4]); }
   if (type === 1) { glass(cx, base - 108, 22, 182, 1); niche(cx); sp.area(L0 + 17, base - 106, W - 17, base - 97, (x, y) => [M.STONE, y < base - 103 ? 5.6 : 2, 0, .4]); }
-  if (type >= 2) { glass(cx, base - 196, 30, 112, 2);
+  if (type === 2 || type === 3) { glass(cx, base - 196, 30, 112, 2);
     sp.area(cx - 66, base - 172, cx + 66, base, (x, y) => { const j = Z(y), a = Math.abs(x - cx); if (arch(a / 48, j, 148, .5)) { if (type === 3) return a > 40 ? [M.WOOD, 3 - (a - 40) * .2] : j < 5 + vnoise(x / 8, 2) * 6 ? [M.TAR, 3] : [M.CRIM, 1.2 + (1 - j / 148) * 3.4 + vnoise(x / 13, y / 9, 4), 0, 1, .25 + .4 * (1 - j / 148)]; if (a < 1) return [M.TAR, 1]; if (j % 46 < 6) return [M.IRON, 4 - (j % 46) * .4]; return [M.WOOD, 3.4 - ((x - cx + 99) % 9 < 1 ? 1.8 : 0) + (vnoise(x / 2, y / 20, 5) - .5) * 1.4]; }
       for (let k = 1; k < 4; k++) if (arch(a / (48 + k * 5), j, 148 + k * 7, .5)) return [M.STONE, 5.6 - k * .8 - (x - cx) * .012, 0, .8]; return null; }); }
   return sp;
@@ -257,6 +257,17 @@ function chandelier() {
   hub(146, 5); hub(180, 6); hub(208, 8); ring(yB, 34, 7, 6, true, .5); ring(yA, 66, 13, 10, true, .25); hub(236, 6); sp.limb(cx, 240, cx, 252, 1.6, .8, M.OCRE, 4.6); sp.line(cx - 4, 246, cx + 4, 246, M.OCRE, 5.4);
   return sp.outline(1.4);
 }
+// Bloques de la cúpula: cantos rectos, cara de arriba clara y, en el corte, un resto de cielo pintado con su nervio dorado
+function chunk(k) {
+  const [rx, ry] = [[11, 9], [17, 13], [25, 17], [34, 22]][k], W = rx * 2 + 10, sp = new Spr(W, ry * 2 + 8, W >> 1, ry * 2 + 2), cx = W >> 1, g = ry * 2 + 2, r = RNG(k * 7 + 5), top = [[-rx * .9, ry * (.7 + r() * .4)], [-rx * .35, ry * (1.5 + r() * .4)], [rx * .4, ry * (1.2 + r() * .6)], [rx * .95, ry * (.6 + r() * .4)]], cut = ry * (.5 + r() * .2);
+  const line = x => { for (let i = 1; i < 4; i++) if (x <= top[i][0]) { const a = top[i - 1], b = top[i]; return lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])); } return 0; };
+  sp.area(0, 0, sp.w, sp.h, (x, y) => { const dx = x - cx, z = g - y; if (dx < top[0][0] || dx > top[3][0] || z < 0) return null; const h = line(dx), edge = h - cut * (1 - Math.abs(dx) / rx * .5), n = (vnoise(x / 4, y / 4, k + 4) - .5) * 1.4; if (z > h || z < Math.abs(dx) / rx * 3 - 1) return null; if (z > edge) return [M.STONE, 5 + n - dx / rx * .6, 0, .9]; if (z > edge - 1.2) return [M.STONE, 6.2, 0, .8];
+    if (k > 1 && dx > rx * .12) { const q = dx - rx * .12 - z * .3; return q > 0 && q < 4 ? [M.OCRE, 4.6 - q * .5, .4, .6] : q >= 4 ? [M.BLUE, 2 + n * .5 + (hash(x, y, 5) > .96 ? 4 : 0), .5, .6] : [M.STONE, 2.2 + n, .3, .6]; } return [M.STONE, 2.6 + n - dx / rx * .9, dx / rx * .7, .6]; }); return sp.outline();
+}
+// Lámpara estrellada: los aros vencidos, las velas apagadas
+function chandWreck() {
+  const a = chandelier(), sp = new Spr(170, 92, 85, 80), c = Math.cos(.2), s = Math.sin(.2); for (let y = 0; y < sp.h; y++) for (let x = 0; x < sp.w; x++) { const dx = x - 85, dy = (y - 58) * (1 + dx * .003), X = Math.round(75 + dx * c + dy * s), Y = Math.round(220 - dx * s + dy * c * 1.25); if (Y < 158 || X < 0 || X >= a.w || Y >= a.h) continue; const i = Y * a.w + X; if (a.m[i] && !(a.m[i] === M.BONE && hash(X >> 3, Y >> 4, 3) < .5)) sp.set(x, y, a.m[i], a.s[i], a.nx[i], a.ny[i]); } return sp;
+}
 function rubble() {
   const sp = new Spr(170, 60, 85, 48), r = RNG(31), g = 48; for (let i = 0; i < 46; i++) { const x = 85 + (r() + r() + r() - 1.5) * 96, h = 22 * (1 - Math.abs(x - 85) / 85), y = g + (r() - .5) * 9 - r() * Math.max(0, h); sp.ell(x, y, 4 + r() * 8, 3 + r() * 5, M.STONE, 2.4 + r() * 1.6, 3); }
   for (let i = 0; i < 6; i++) { const x = 40 + r() * 90; sp.limb(x, g - 4, x + (r() - .5) * 30, g - 14 - r() * 18, 1.8, 1.2, M.WOOD, 3); } return sp.outline();
@@ -266,15 +277,15 @@ const PEWS = []; for (let i = 0; i < 13; i++) PEWS.push([4268 + i * 56, 399], [4
 
 // Coloca la catedral; devuelve las piezas que cambian durante la historia
 function buildCathedral(A, P, put, stamp, L, flames) {
-  A.bay = catBay(0); ['', 1, 2, 3].forEach((n, d) => A['dome' + n] = dome(d)); A.vault = vault(0, true, -354); A.vaultN = vault(0, false, -590); A.vaultA = vault(WALL, false, 590); A.vaultL = vault(0, true, 354); A.vaultC = vault(0, false, 118); A.vaultR = vault(0, true, -118); A.apse = catBay(1); A.bayDoor = catBay(2); A.bayOpen = catBay(3); pew().forEach((q, k) => A['pew' + k] = q); A.pewB = pew(true); A.pewEnd = pewEnd(); altarTable().forEach((q, k) => A['altar' + k] = q); altarWall().forEach((q, k) => A['awall' + k] = q); A.candelabrum = candelabrum(); A.chandelier = chandelier(); A.rubble = rubble();
-  const last = () => put[put.length - 1], ref = { pews: [] };
-  for (let i = 0; i < CAT.n; i++) { P(i === 0 ? 'apse' : i === CAT.n - 1 ? 'bayDoor' : 'bay', CAT.x0 + i * CAT.bay, 372); if (i === CAT.n - 1) ref.door = last(); P(['vaultA', 'vaultL', 'vaultC', 'vaultR', 'vault', 'vaultN'][i], CAT.x0 + i * CAT.bay, 372); }
+  A.bay = catBay(0); ['', 1, 2, 3, 4].forEach((n, d) => A['dome' + n] = dome(d)); A.vault = vault(0, true, -354); A.vaultN = vault(0, false, -590); A.vaultA = vault(WALL, false, 590); A.vaultL = vault(0, true, 354); A.vaultC = vault(0, false, 118); A.vaultR = vault(0, true, -118); A.apse = catBay(1); A.bayB = catBay(4); for (let k = 0; k < 4; k++) A['chunk' + k] = chunk(k); A.chandW = chandWreck(); A.bayDoor = catBay(2); A.bayOpen = catBay(3); pew().forEach((q, k) => A['pew' + k] = q); A.pewB = pew(true); A.pewEnd = pewEnd(); altarTable().forEach((q, k) => A['altar' + k] = q); altarWall().forEach((q, k) => A['awall' + k] = q); A.candelabrum = candelabrum(); A.chandelier = chandelier(); A.rubble = rubble();
+  const last = () => put[put.length - 1], ref = { pews: [], chands: [], bays: [] };
+  for (let i = 0; i < CAT.n; i++) { P(i === 0 ? 'apse' : i === CAT.n - 1 ? 'bayDoor' : 'bay', CAT.x0 + i * CAT.bay, 372); if (i === CAT.n - 1) ref.door = last(); if (i > 0 && i < 4) ref.bays.push(last()); P(['vaultA', 'vaultL', 'vaultC', 'vaultR', 'vault', 'vaultN'][i], CAT.x0 + i * CAT.bay, 372); }
   P('dome', CAT.hole, 372.05); ref.hole = last();
   WALL_CUT.forEach((e, k) => P('awall' + k, CAT.x0, 480 - e)); for (let y = 374; y <= 480; y += 2) stamp(CAT.x0, y - 2, wallX(y) + 13, y, 40); L(CAT.x0 + 138, 430, 150, 190, 0, 1.15); L(CAT.x0 + 74, 476, 90, 150, 0, .7);
   for (let k = 0; k < ALTAR_D / 8; k++) { P('altar' + k, CAT.altar, CAT.altarY - k * 8); for (const [x, z, d] of A['altar' + k].fl) flames.push({ x: CAT.altar + x, y: CAT.altarY - d + .2, z, ph: x }); } for (let d = 0; d <= ALTAR_D; d += 2) stamp(CAT.altar + d * SKEW - 18, CAT.altarY - d - 1, CAT.altar + d * SKEW + 18, CAT.altarY - d, 34); L(CAT.altar + 14, CAT.altarY + 6, 84, 130, 0, .9);
   const cand = (x, y) => { P('candelabrum', x, y); stamp(x - 3, y - 3, x + 3, y, 60); for (const [k, z] of [[-11, 76], [0, 80], [11, 76]]) flames.push({ x: x + k, y: y + .2, z, ph: x + k }); L(x, y + 6, 78, 120, 0, .85); };
   cand(4112, 384); for (const i of [1, 3, 4]) cand(CAT.x0 + i * CAT.bay, 386); cand(CAT.x0 + 2 * CAT.bay - 4, 386); cand(CAT.x1 - 18, 388);
-  for (const i of [1, 3, 4]) { const x = CAT.x0 + (i + .5) * CAT.bay, zo = 122; P('chandelier', x, 378, { zo }); for (const [dx, z] of A.chandelier.fl) flames.push({ x: x + dx, y: 378.2, z: z + zo, ph: dx + i }); L(x, 396, 168, 170, 0, .85); }
+  for (const i of [1, 3, 4]) { const x = CAT.x0 + (i + .5) * CAT.bay, zo = 122; P('chandelier', x, 378, { zo }); const c = { x, s: last(), fl: [] }; for (const [dx, z] of A.chandelier.fl) { const f = { x: x + dx, y: 378.2, z: z + zo, ph: dx + i }; flames.push(f); c.fl.push(f); } L(x, 396, 168, 170, 0, .85); P('chandW', x, 384, { hide: true }); c.wreck = last(); if (i < 4) ref.chands.push(c); }
   for (const [x, y] of PEWS) { const broken = Math.abs(x + 10 - CAT.hole) < 104; const parts = PEW_Y.map((d, k) => { P('pew' + k, x + PEW_D * SKEW, y - d); return last(); }); P('pewEnd', x, y + .1); parts.push(last()); ref.pews.push({ parts, broken }); if (broken) { P('pewB', x + PEW_D * SKEW, y - PEW_D); last().hide = true; ref.pews[ref.pews.length - 1].wreck = last(); } }
   P('rubble', CAT.hole, 396, { hide: true }); ref.rubble = last();
   return ref;
