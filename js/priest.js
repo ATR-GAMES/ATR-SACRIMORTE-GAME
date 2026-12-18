@@ -4,7 +4,7 @@
 //  'A' el padre bueno: solo aparece en la visión.
 // Vistas: E (perfil, se refleja para ir a la izquierda) y S (de frente, en reposo).
 // El cuerpo viene de priest-art.js; cabeza, velas, pies y animación se hacen aquí.
-const PRIEST = { W: 68, H: 92, AX: 34, AY: 84, WALK: 8, IDLE: 4, speed: { A: 84, D: 74 }, run: { A: 172, D: 158 }, STEP: { w: 5, n: 8.5 }, ROLL: .56,
+const PRIEST = { W: 68, H: 92, AX: 34, AY: 84, WALK: 8, IDLE: 4, speed: { A: 78, D: 76 }, run: { A: 186, D: 180 }, STEP: { w: 5, n: 8.5 }, ROLL: .5,
   ANIMS: { i: 4, w: 8, n: 8, j: 5, r: 8, g: 4, gw: 8, gt: 1, a: 5, b: 5, c: 6, h: 4, s: 5, u: 4, v: 4, m: 4, x: 1, k: 2 },
   hand: { A: { S: [-5, 28], E: [3, 26] }, D: { S: [11, 30], E: [8, 29] } } };
 const ART_AX = { DS: 15, DE: 12, AS: 15, AE: 11 }, HEAD_AT = { DS: [-7, 66], DE: [-5, 65], AS: [-7, 67], AE: [-6, 67] };
@@ -30,15 +30,16 @@ function candle(sp, x, y, h, f, wind) {
   sp.set(x - 2, y + 1, M.BONE, 5); sp.set(x - 1, y + 2, M.BONE, 4); sp.set(x + 2, y, M.BONE, 4); wick(sp, x, y - h, f, wind);
 }
 
-// Ataques con el incensario. Ángulo de la cadena: 0 abajo, PI/2 delante, PI arriba. t0-t1 es el tramo que golpea.
-// a, b, c: golpes encadenados; s: golpe cargado (h es la carga); u: en el aire; v: al salir de rodar.
+// Ataques con el incensario. Ángulo de la cadena: 0 abajo, PI/2 delante, PI arriba. t0-t1 es el tramo que golpea; go, el paso que da.
+// a, b, c: golpes encadenados; s: golpe cargado; u: en el aire; v: al salir de rodar; d: en carrera. Las posturas están en body.js (SWING).
 const ATK = {
-  a: { T: .38, t0: .12, t1: .22, from: 3.9, to: 1.15, L: 32, go: 95, dmg: 1, next: 'b', fr: [.12, .16, .21, .29] },
-  b: { T: .37, t0: .12, t1: .22, from: -.8, to: 2.5, L: 32, go: 95, dmg: 1, next: 'c', fr: [.12, .16, .21, .29] },
-  c: { T: .56, t0: .13, t1: .35, from: 2.5, to: 7.6, L: 36, go: 130, dmg: 2, next: 'a', fr: [.13, .20, .27, .35, .46] },
-  s: { T: .68, t0: .10, t1: .20, from: 3.9, to: .9, L: 32, go: 150, dmg: 4, fr: [.10, .18, .30, .52] },
-  u: { T: .38, t0: .05, t1: .30, from: 3.6, to: -2.7, L: 32, go: 0, dmg: 1, fr: [.10, .18, .26] },
-  v: { T: .42, t0: .06, t1: .19, from: -1.2, to: 2.1, L: 35, go: 150, dmg: 2, next: 'b', fr: [.06, .12, .24] }
+  a: { T: .36, t0: .11, t1: .21, from: 3.9, to: 1.15, L: 32, go: 130, dmg: 1, next: 'b' },
+  b: { T: .37, t0: .12, t1: .24, from: -.9, to: 2.7, L: 32, go: 130, dmg: 1, next: 'c' },
+  c: { T: .56, t0: .14, t1: .36, from: 2.5, to: 7.7, L: 37, go: 170, dmg: 2, next: 'a' },
+  s: { T: .62, t0: .12, t1: .2, from: 3.9, to: .9, L: 32, go: 190, dmg: 4 },
+  u: { T: .36, t0: .05, t1: .27, from: 3.6, to: -2.7, L: 33, go: 0, dmg: 1 },
+  v: { T: .4, t0: .06, t1: .2, from: -1.3, to: 2.5, L: 35, go: 190, dmg: 2, next: 'b' },
+  d: { T: .46, t0: .07, t1: .25, from: -1.6, to: 2.3, L: 37, go: 270, dmg: 2, next: 'b' }
 };
 // Animaciones: i reposo, w andar, n correr, j salto (0 impulso, 1 sube, 2 arriba, 3 cae, 4 aterriza),
 // r rodar (0 se lanza, 1-6 hecho un ovillo, 7 se levanta), g guardia, gw guardia andando, gt guardia a medias.
@@ -81,17 +82,19 @@ function drawPriest(ver, dir, an, f, act) { // act: pose en vivo del actor (act.
   const MAT = { N: M.NEGRO, C: M.CAPA, B: M.BONE, S: D ? M.PALE : M.SKIN, O: D ? M.OCRE : M.GOLD };
 
   // piernas (perfil): el demacrado lleva un pie descalzo
-  if (E) for (const k of [1, 0]) {
+  const LG = p.skirt ? p.legs.map((l, k) => bodyLeg(l, cx + tx(-22) + (k ? 1 : -1), g - 23 + p.cr, g, cx)) : null;
+  if (LG) for (const k of [1, 0]) drawLeg(sp, LG[k], D && !k, k);
+  else if (E) for (const k of [1, 0]) {
     const l = p.legs[k], bare = D && !k, m = bare ? M.PALE : M.NEGRO, s = (bare ? 4 : 3) - (k ? 1.4 : 0), X = cx + l.x, Y = g - l.lift, hx = cx + tx(-20) + (k ? -1 : 1), hy = g + Math.min(-12, -21 + p.cr), kx = (X + hx) / 2 + 3 + l.lift * .35, ky = (Y - 6 + hy) / 2 + 1;
     sp.limb(hx, hy, kx, ky, 3.4, 2.8, M.NEGRO, s - .6); sp.limb(kx, ky, X - l.pitch * .3, Y - 4 - l.pitch * .7, 2.5, 1.8, m, s - .5);
     sp.limb(X - 1 - l.pitch * .2, Y - 2 - l.pitch, X + 4, Y - 1.6, 2.3, 1.9, m, s); if (bare) for (let i = 3; i < 6; i++) sp.set(X + i, Y, m, 3 + (i & 1) * 2);
   }
 
-  if (p.arms) { const s = at(4, 42), h = at(q.fx, q.fz), r = actArm(sp, D, s[0], s[1], h[0], h[1], clamp(q.fo), true); actProp(sp, Math.round(r[0]), Math.round(r[1]) - 2, q); }
+  if (p.arms) { const s = at(4 - (p.tw || 0), 42), h = at(q.fx, q.fz), r = actArm(sp, D, s[0], s[1], h[0], h[1], clamp(q.fo), true); actProp(sp, Math.round(r[0]), Math.round(r[1]) - 2, q); }
   if (p.pray) swingArm(sp, D, cx + 5, g + up(-43), cx + p.pray[2], g - p.pray[3], true); // brazo lejano, detrás del cuerpo
   // cuerpo: cada fila se remuestrea para agacharse, inclinarse y que la tela vuele
   const B0 = E ? -4 : 0, yc = -28 + p.cr, yb = B0 - p.hem, armR = { DE: [18, 24], AE: [11, 17] }[id], armI = D ? 18 : 19;
-  for (let Y = -53 + p.cr; Y <= yb; Y++) {
+  for (let Y = -53 + p.cr; Y <= (LG ? yc : yb); Y++) {
     const y = Math.round(Y <= yc ? Y - p.cr : -28 + (Y - yc) / (yb - yc) * (B0 + 28)), j = y + 53, row = art[j]; if (!row) continue;
     const t = clamp((y + 38) / 38), w = row.length / 2, sway = p.sway * t * t + Math.sin(y * .34 + f / 4 * Math.PI) * p.rip * t, trail = t * Math.sqrt(t) * p.trail, kick = t * t * p.kick, lx = tx(Y), arm = armR && j >= armR[0] && j <= armR[1] ? p.arm : 0;
     let l = w, r = 0; for (let i = 0; i < w; i++) if (row[i * 2] !== '.') { l = Math.min(l, i); r = Math.max(r, i); }
@@ -102,6 +105,7 @@ function drawPriest(ver, dir, an, f, act) { // act: pose en vivo del actor (act.
       sp.set(cx + X, g + Y, MAT[c], (c === 'N' && s > 2) || (c === 'B' && !D) ? s + 1 : s, u, Math.sqrt(1 - u * u));
     }
   }
+  if (LG) drawSkirt(sp, art, ax, MAT, LG, p, cx, g, yc, tx, D);
   // alzacuellos y crucifijo, que a este tamaño se perdían
   const nk = cx + tx(-50) + (E ? (D ? 4 : 3) : 0);
   for (let j = 0; j < 3; j++) for (let i = -3; i <= 3; i++) { const tab = E ? i > 0 && i < 3 : Math.abs(i) < 2; sp.set(nk + i, g + up(-50 + j), tab ? M.BONE : M.NEGRO, tab ? (D ? 5 : 7) - j * .6 : 1.6); }
@@ -119,12 +123,40 @@ function drawPriest(ver, dir, an, f, act) { // act: pose en vivo del actor (act.
     for (const [x, h] of [[5, 4], [9, 7]]) { const [X, Y] = spot(x, 1); candle(sp, X, Y, h, f, p.wind); }
     candle(sp, cx + tx(-51) + (E ? -5 : -7), g + up(-51), 4, f + 1, p.wind); }
   if (p.fist && p.fist[1] <= 46) swingArm(sp, D, cx + tx(-42) + 2, g + up(-42), cx + p.fist[0], g - p.fist[1]);
-  if (!D && p.guard) swingArm(sp, D, cx + tx(-42) + 2, g + up(-42), cx + Math.round(lerp(11, 20, p.guard)), g + up(-46));
-  let near; if (p.arms) { const s = at(-1, 42), h = at(q.nx, q.nz); near = actArm(sp, D, s[0], s[1], h[0], h[1], clamp(q.no)); }
+  if (!D && p.guard && !p.arms) swingArm(sp, D, cx + tx(-42) + 2, g + up(-42), cx + Math.round(lerp(11, 20, p.guard)), g + up(-46));
+  let near; if (p.arms) { const s = at(-1 + (p.tw || 0), 42), h = at(q.nx, q.nz); near = actArm(sp, D, s[0], s[1], h[0], h[1], clamp(q.no)); }
   if (p.pray) swingArm(sp, D, cx - 1, g + up(-42), cx + p.pray[0], g - p.pray[1], true);
   if (p.guard) (D ? waxShield : lightShield)(sp, cx + tx(-34), g + up(0), p.guard, f);
   const h = P.hand[ver][dir]; sp.hand = [h[0] + tx(-h[1]) + (D ? p.arm : 0), h[1] - p.cr]; if (p.fist) sp.hand = p.fist; if (near) sp.hand = [near[0] - cx, g - near[1]];
   return sp;
+}
+
+// Pierna con rodilla de verdad: muslo y espinilla miden lo mismo y la rodilla siempre dobla hacia delante
+function bodyLeg(l, hx, hy, g, cx) {
+  const X = cx + l.x, Y = g - l.lift, hl = Math.max(0, l.pitch), ax = X - 1 - hl * .45, ay = Y - 4 - hl * .8, dx = ax - hx, dy = ay - hy, d = Math.hypot(dx, dy) || 1, L = Math.max(11, d / 2 + .2), b = Math.sqrt(Math.max(0, L * L - d * d / 4));
+  return { X, Y, p: l.pitch, hx, hy, ax, ay, kx: hx + dx / 2 + dy / d * b, ky: hy + dy / 2 - dx / d * b };
+}
+function drawLeg(sp, l, bare, far) {
+  const s = far ? 1.5 : 2.8, m = bare ? M.PALE : M.NEGRO, f = bare ? 4 : far ? 1.2 : 2.4, hl = Math.max(0, l.p), toe = Math.max(0, -l.p);
+  sp.limb(l.hx, l.hy, l.kx, l.ky, 3.6, 3, M.NEGRO, s); sp.limb(l.kx, l.ky, l.ax, l.ay, 2.9, 2, M.NEGRO, s);
+  sp.limb(l.ax, l.ay + 1.6, l.X + 4.4 - hl * .12, l.Y - 1.6 - toe, 2.2, 1.7, m, f); if (bare) sp.set(l.X + 5, l.Y - 1 - toe, m, 5.4);
+}
+// Falda de la sotana: no es un bloque, es tela colgada de la cadera que las piernas empujan por dentro.
+// sf y sb son las puntas del bajo, delante y detrás; las mueve body.js con su propio muelle y llegan tarde.
+function drawSkirt(sp, art, ax, MAT, LG, p, cx, g, yc, tx, D) {
+  const ext = j => { let a = 0, b = 0, n = 0; for (let k = j - 3; k <= j + 3; k++) { const r = art[k]; if (!r) continue; let l = 99, h = -1; for (let i = 0; i < r.length / 2; i++) if (r[i * 2] !== '.') { l = Math.min(l, i); h = i; } if (h < 0) continue; a += l; b += h; n++; } return [a / n - ax, b / n - ax]; };
+  const [l0, r0] = ext(25), lx = tx(yc), hem = -4 - p.hem, H = Math.max(4, hem - yc), legAt = (l, Y) => { const y = g + Y; return y < l.ky ? lerp(l.hx, l.kx, clamp((y - l.hy) / (l.ky - l.hy || 1))) : lerp(l.kx, l.ax, clamp((y - l.ky) / (l.ay - l.ky || 1))); };
+  const L1 = Math.min(p.sb, -5), R1 = Math.max(p.sf, 4);
+  for (let Y = Math.ceil(yc); Y <= -1; Y++) {
+    const u = clamp((Y - yc) / H), a = legAt(LG[0], Y) - cx, b = legAt(LG[1], Y) - cx, e = u * (1.5 - .5 * u), wave = Math.sin(u * 5 - p.t * 11) * p.rip * u;
+    const R = Math.max(lerp(r0 + lx, R1, e), Math.max(a, b) + 3.4 - u * .8) + p.sway * u * u * .6, L = Math.min(lerp(l0 + lx, L1, u * (.75 + .25 * u)), Math.max(Math.min(a, b) - 3.4 + u * .8, L1 - 1)) + p.sway * u * u + wave, C = lerp(lx - 1, (L + R) / 2 - 1, u * .6);
+    for (let X = Math.floor(L) - 3; X <= R + 3; X++) {
+      const side = X < C ? (C - X) / (C - L || 1) : (X - C) / (R - C || 1), lift = X < C ? p.trail * 9 * side * side : (p.kick * 12 + 1) * side * side, v = (Y - yc) / Math.max(3, H - lift); if (v > 1.02) continue;
+      const j = Math.min(49, Math.round(25 + v * 24)), row = art[j], [l, r] = ext(j), c0 = -2, q = X < C ? c0 + (X - C) / (C - L || 1) * (c0 - l) : c0 + (X - C) / (R - C || 1) * (r - c0), i = Math.round(q) + ax, ch = row[i * 2]; if (!ch || ch === '.') continue;
+      const s = +row[i * 2 + 1], n = clamp(X < C ? -side : side, -1, 1) * .75, na = Math.abs(X - a - 1), fb = Math.abs(X - b - 1), wide = clamp((Math.abs(a - b) - 4) / 8), form = (na < 3 ? .8 : 0) * wide - (na >= 3 && fb >= 3 && X > Math.min(a, b) && X < Math.max(a, b) ? .9 : 0) * wide;
+      sp.set(cx + X, g + Y, MAT[ch], clamp(((ch === 'N' && s > 2) || (ch === 'B' && !D) ? s + 1 : s) + form, 0, 7), n, Math.sqrt(1 - n * n));
+    }
+  }
 }
 
 // Brazo que lanza el incensario: manga, antebrazo (vendado en el demacrado) y puño
@@ -151,8 +183,8 @@ function lightShield(sp, x, g, k, f) {
 }
 
 // Hecho un ovillo: se pinta en coordenadas del cuerpo y la luz se calcula ya girada
-function drawBall(D, k) {
-  const P = PRIEST, sp = new Spr(P.W, P.H, P.AX, P.AY), R = 17, K = 14 / 17, cy = P.AY - R + 1, rot = k / 6 * Math.PI * 2 + .5, c = Math.cos(rot), s = Math.sin(rot), E = (x, y, a, b, r, q = r) => ((x - a) / r) ** 2 + ((y - b) / q) ** 2;
+function drawBall(D, k, live) {
+  const P = live ? { W: 104, H: 96, AX: 52, AY: 88 } : PRIEST, sp = new Spr(P.W, P.H, P.AX, P.AY), R = 17, K = 14 / 17, cy = P.AY - R + 1, rot = k / 6 * Math.PI * 2 + .5, c = Math.cos(rot), s = Math.sin(rot), E = (x, y, a, b, r, q = r) => ((x - a) / r) ** 2 + ((y - b) / q) ** 2;
   const trim = D ? M.OCRE : M.GOLD, cape = D ? M.CAPA : M.BONE, skin = D ? M.PALE : M.SKIN;
   sp.area(P.AX - 21, cy - 21, P.AX + 21, cy + 21, (X, Y) => {
     const dx = X - P.AX, dy = Y - cy, x = (dx * c + dy * s) * K, y = (-dx * s + dy * c) * K, d = Math.hypot(x * 1.04, y * (y > 0 ? .98 : 1.08)) / 14 + (hash(Math.atan2(y, x) * 5 | 0, 3) - .5) * .05, u = dx / R, v = dy / R, n = Math.sqrt(Math.max(.05, 1 - u * u - v * v)), sh = lit(u, n, -v) * 2.4;
