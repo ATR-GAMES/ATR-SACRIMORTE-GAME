@@ -73,9 +73,10 @@ function priestPose(D, an, f) {
   return p;
 }
 
-function drawPriest(ver, dir, an, f) {
+function drawPriest(ver, dir, an, f, act) { // act: pose en vivo del actor (act.js)
   const P = PRIEST, D = ver === 'D'; if (an === 'r' && f > 0 && f < 7) return drawBall(D, f - 1);
-  const sp = new Spr(P.W, P.H, P.AX, P.AY), cx = P.AX, g = P.AY, E = dir === 'E', id = ver + dir, art = PRIEST_ART[id], ax = ART_AX[id], p = priestPose(D, an, f);
+  const sp = act ? new Spr(104, 96, 52, 88) : new Spr(P.W, P.H, P.AX, P.AY), cx = sp.ax, g = sp.ay, E = dir === 'E', id = ver + dir, art = PRIEST_ART[id], ax = ART_AX[id], p = act || priestPose(D, an, f), q = act && act.live, hold = p.fist || p.pray || p.arms;
+  const at = (x, z) => [cx + x + p.lean * z / 50, g - z + p.cr * clamp(z / 30)];
   const up = y => y + p.cr, tx = y => Math.round(p.lean * -y / 50);
   const MAT = { N: M.NEGRO, C: M.CAPA, B: M.BONE, S: D ? M.PALE : M.SKIN, O: D ? M.OCRE : M.GOLD };
 
@@ -86,6 +87,7 @@ function drawPriest(ver, dir, an, f) {
     sp.limb(X - 1 - l.pitch * .2, Y - 2 - l.pitch, X + 4, Y - 1.6, 2.3, 1.9, m, s); if (bare) for (let i = 3; i < 6; i++) sp.set(X + i, Y, m, 3 + (i & 1) * 2);
   }
 
+  if (p.arms) { const s = at(4, 42), h = at(q.fx, q.fz), r = actArm(sp, D, s[0], s[1], h[0], h[1], clamp(q.fo), true); actProp(sp, Math.round(r[0]), Math.round(r[1]) - 2, q); }
   if (p.pray) swingArm(sp, D, cx + 5, g + up(-43), cx + p.pray[2], g - p.pray[3], true); // brazo lejano, detrás del cuerpo
   // cuerpo: cada fila se remuestrea para agacharse, inclinarse y que la tela vuele
   const B0 = E ? -4 : 0, yc = -28 + p.cr, yb = B0 - p.hem, armR = { DE: [18, 24], AE: [11, 17] }[id], armI = D ? 18 : 19;
@@ -95,7 +97,7 @@ function drawPriest(ver, dir, an, f) {
     let l = w, r = 0; for (let i = 0; i < w; i++) if (row[i * 2] !== '.') { l = Math.min(l, i); r = Math.max(r, i); }
     for (let X = -34; X < 34; X++) {
       let q = X - lx - sway; q = q < 0 ? q / (1 + trail) : q / (1 + kick); let i = Math.round(q) + ax; if (arm && i >= armI - 1) i = i - arm >= armI ? i - arm : Math.min(i, armI - 1); if (i < 0 || i >= w || row[i * 2] === '.') continue;
-      let c = row[i * 2], s = +row[i * 2 + 1]; if (p.fist || p.pray) { if (D && j >= 19 && j <= 25 && i >= 18) continue; if (!D && c === 'S' && i < 18) { c = 'N'; s = 2; } } // el brazo del incensario se dibuja aparte
+      let c = row[i * 2], s = +row[i * 2 + 1]; if (hold) { if (D && j >= 19 && j <= 25 && i >= 18) continue; if (!D && c === 'S' && i < 18) { c = 'N'; s = 2; } } // el brazo del incensario se dibuja aparte
       const u = clamp((i - (l + r) / 2) / ((r - l) / 2 || 1), -1, 1) * .75;
       sp.set(cx + X, g + Y, MAT[c], (c === 'N' && s > 2) || (c === 'B' && !D) ? s + 1 : s, u, Math.sqrt(1 - u * u));
     }
@@ -107,18 +109,21 @@ function drawPriest(ver, dir, an, f) {
   if (p.fist && p.fist[1] > 46) swingArm(sp, D, cx + tx(-42) + 2, g + up(-42), cx + p.fist[0], g - p.fist[1]);
   // cabeza
   const ink = headInk(D), ox = HEAD_AT[id][0] + tx(-56) + p.hx, y0 = g + up(-HEAD_AT[id][1]) + p.hy, px = new Set();
+  const nod = q ? clamp(q.nod, -.5, .55) : 0, spot = (i, j) => { if (!nod) return [cx + ox + i, y0 + j]; const x = i - 7 + Math.round(nod * (j - 14)), y = j - 14 - Math.round(nod * x); return [cx + ox + 7 + x, y0 + 14 + y]; }; // la cabeza gira con dos cizallas: sin agujeros
   HEADS[id].forEach((row, j) => [...row].forEach((ch, i) => { let q = ink[ch]; if (!q) return; if (p.blink && 'wk'.includes(ch)) q = [M.SKIN, 2.6]; if (p.blink && ch === 'y') q = [M.GOLD, 3, .3];
-    const X = cx + ox + i, Y = y0 + j, u = (i - 8) / 10; sp.set(X, Y, q[0], q[1] + (ch === 'h' && (i * 2 + j) % 5 === 0 ? 1 : 0), u, .7, q[2] || 0); px.add(Y * P.W + X); }));
+    const [X, Y] = spot(i, j), u = (i - 8) / 10; sp.set(X, Y, q[0], q[1] + (ch === 'h' && (i * 2 + j) % 5 === 0 ? 1 : 0), u, .7, q[2] || 0); px.add(Y * sp.w + X); }));
+  if (q) actFace((i, j, m, s, e = 0) => { const [X, Y] = spot(i, j); sp.set(X, Y, m, s, (i - 8) / 10, .7, e); px.add(Y * sp.w + X); }, D, q, p.t);
   // contorno negro alrededor de la cabeza, como el resto del diseño
-  for (const o0 of px) for (const o of [1, -1, P.W, -P.W]) if (!sp.m[o0 + o]) sp.set((o0 + o) % P.W, (o0 + o) / P.W | 0, M.NEGRO, 0);
+  for (const o0 of px) for (const o of [1, -1, sp.w, -sp.w]) if (!sp.m[o0 + o]) sp.set((o0 + o) % sp.w, (o0 + o) / sp.w | 0, M.NEGRO, 0);
   if (D) { // velas en la cabeza y en el hombro
-    for (const [x, h] of [[5, 4], [9, 7]]) candle(sp, cx + ox + x, y0 + 1, h, f, p.wind);
+    for (const [x, h] of [[5, 4], [9, 7]]) { const [X, Y] = spot(x, 1); candle(sp, X, Y, h, f, p.wind); }
     candle(sp, cx + tx(-51) + (E ? -5 : -7), g + up(-51), 4, f + 1, p.wind); }
   if (p.fist && p.fist[1] <= 46) swingArm(sp, D, cx + tx(-42) + 2, g + up(-42), cx + p.fist[0], g - p.fist[1]);
   if (!D && p.guard) swingArm(sp, D, cx + tx(-42) + 2, g + up(-42), cx + Math.round(lerp(11, 20, p.guard)), g + up(-46));
+  let near; if (p.arms) { const s = at(-1, 42), h = at(q.nx, q.nz); near = actArm(sp, D, s[0], s[1], h[0], h[1], clamp(q.no)); }
   if (p.pray) swingArm(sp, D, cx - 1, g + up(-42), cx + p.pray[0], g - p.pray[1], true);
   if (p.guard) (D ? waxShield : lightShield)(sp, cx + tx(-34), g + up(0), p.guard, f);
-  const h = P.hand[ver][dir]; sp.hand = [h[0] + tx(-h[1]) + (D ? p.arm : 0), h[1] - p.cr]; if (p.fist) sp.hand = p.fist;
+  const h = P.hand[ver][dir]; sp.hand = [h[0] + tx(-h[1]) + (D ? p.arm : 0), h[1] - p.cr]; if (p.fist) sp.hand = p.fist; if (near) sp.hand = [near[0] - cx, g - near[1]];
   return sp;
 }
 
