@@ -15,16 +15,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #card.on{opacity:1}
 #help{position:fixed;left:16px;top:14px;margin:0;opacity:0;transition:opacity .8s;pointer-events:none;text-shadow:0 1px 3px #000,0 0 8px #000}
 #help.on{opacity:.9}
-#raise{display:none;position:fixed;right:18px;bottom:18px;width:84px;height:84px;border-radius:50%;border:2px solid #c88420;background:#1c040ccc;color:#f6c850;font:inherit;touch-action:none;user-select:none;-webkit-user-select:none}
-@media(pointer:coarse){#raise{display:block}}
+#pad{display:none;position:fixed;right:14px;bottom:14px;grid-template-columns:78px 78px;gap:10px}
+#pad button{width:78px;height:78px;border-radius:50%;border:2px solid #c88420;background:#1c040ccc;color:#f6c850;font:inherit;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(pointer:coarse){#pad{display:grid}}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="El sacerdote de Sacrimorte en el pueblo maldito"></canvas>
 <div id="load">La noche cae sobre el pueblo…</div>
 <div id="card"><canvas id="logo" role="img" aria-label="Sacrimorte"></canvas><b>El pueblo maldito</b></div>
-<p id="help">WASD o flechas: andar. Espacio: ver el mundo como era antes. C: pantalla CRT.</p>
-<button id="raise">Visión</button>
+<p id="help">WASD o flechas: andar. Shift: correr. Espacio: saltar. J: rodar. K: protegerse. Q: ver el mundo como era antes. C: pantalla CRT.</p>
+<div id="pad"><button data-a="vision">Visión</button><button data-a="guard">Proteger</button><button data-a="roll">Rodar</button><button data-a="jump">Saltar</button></div>
 <script src="js/palette.js"></script>
 <script src="js/paint.js"></script>
 <script src="js/priest-art.js"></script>

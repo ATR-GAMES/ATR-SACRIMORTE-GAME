@@ -77,7 +77,8 @@ function buildLevel() {
   for (let i = 0; i < 3; i++) { A['wax' + i] = waxVillager(i, 300 + i); A['vil' + i] = villager(i); A['vilb' + i] = villager(i, true); A['grave' + i] = grave(i, 310 + i); A['crow' + i] = crow(i); }
   for (let i = 0; i < 6; i++) A['flame' + i] = flame(i); A.eyes0 = eyes(0); A.eyes1 = eyes(1);
   A.far0 = farLayer(0); A.far1 = farLayer(1); A.censer = drawCenser(); A.link0 = drawDot(M.GOLD, 5, .15); A.link1 = drawDot(M.GOLD, 2.5, .05);
-  for (const v of ['A', 'D']) for (const d of ['E', 'S']) { for (let f = 0; f < PRIEST.WALK; f++) A['p' + v + d + 'w' + f] = drawPriest(v, d, f, true); for (let f = 0; f < PRIEST.IDLE; f++) A['p' + v + d + 'i' + f] = drawPriest(v, d, f, false); }
+  for (const v of ['A', 'D']) { for (const [an, n] of Object.entries(PRIEST.ANIMS)) for (let f = 0; f < n; f++) A['p' + v + 'E' + an + f] = drawPriest(v, 'E', an, f); for (let f = 0; f < PRIEST.ANIMS.i; f++) A['p' + v + 'Si' + f] = drawPriest(v, 'S', 'i', f); }
+  for (let i = 0; i < 3; i++) A['shadow' + i] = drawShadow(i);
 
   const topZ = (n, dx) => { const a = A[n], x = Math.round(a.ax + dx); for (let y = 0; y < a.h; y++) if (a.at(x, y)) return a.ay - y; return 0; };
   const L = (x, y, z, rad, red, i = 1, flick = .25) => lights.push({ x, y, z, r: rad, i, flick, red, ph: r() * 9 });

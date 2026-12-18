@@ -4,15 +4,16 @@
 //  'A' el padre bueno: solo aparece en la visión.
 // Vistas: E (perfil, se refleja para ir a la izquierda) y S (de frente, en reposo).
 // El cuerpo viene de priest-art.js; cabeza, velas, pies y animación se hacen aquí.
-const PRIEST = { W: 68, H: 92, AX: 34, AY: 84, WALK: 8, IDLE: 4, speed: { A: 96, D: 84 },
+const PRIEST = { W: 68, H: 92, AX: 34, AY: 84, WALK: 8, IDLE: 4, speed: { A: 84, D: 74 }, run: { A: 172, D: 158 }, STEP: { w: 5, n: 8.5 }, ROLL: .56,
+  ANIMS: { i: 4, w: 8, n: 8, j: 5, r: 8, g: 4, gw: 8, gt: 1 },
   hand: { A: { S: [-5, 28], E: [3, 26] }, D: { S: [11, 30], E: [8, 29] } } };
 const ART_AX = { DS: 15, DE: 12, AS: 15, AE: 11 }, HEAD_AT = { DS: [-7, 66], DE: [-5, 65], AS: [-7, 67], AE: [-6, 67] };
 
 const HEADS = {
   DS: ['h...hhWWccWWh...', '.hh.hWWcWWcWcW..', '..hhWWzWcWWcWch.', 'hhhhWzhhWcWWcWWc', '.hhWWhhhhWcWWcWh', 'hhhWhhhhsWcWWcWc', '.hhzhhsSSWcWWcWc', 'hhhhhSSbSWcWcWcz', '.hhsSbboSSWcWcWz', '.shhooooSSoWcWcz', '.sSooyyoSsoyWcW.', '..toyyyosSoyWcz.', '..tsooovSSvoWcW.', '..tSvRosSrSsWcz.', '...tSRSSrrSsWc..', '...utSSmmmmsWc..', '....utmSSSSmz...', '.....uttsstt.z..'],
-  DE: ['...hWWWcWWh.....', '.hhWWWWWcWWWch..', 'hhWWcWWWWcWWWWc.', '.hWzWWzhWWWcWWWc', 'hhzhWzhhhhWWcWWc', 'hhhhzhhhhhhWWcWz', '.hhhhhhhhhsSWcWz', 'hhhhhhhhsSSSSWcz', '.hhhssshSSSbboWz', '..hsesshSbooooc.', '..hseeshSooyyoz.', '...sesstSooyyoS.', '...tsstSSvooosSS', '....ttSSSRSvSSS.', '....utSSSRSSSSt.', '.....utSSSSSmm..', '.....uuttSSSSs..', '.......uutttt...'],
-  AS: ['....hhhhhhhh....', '...hhHHHhhhhhh..', '..hhHHHHHhhhhhh.', '.hhHHhhHHhhhhhhd', '.hhHhhhhhHhhhhhd', '.hhhhhhShhhhhhhd', '.hhhhSSSShhShhhd', '.hhsSSSSSSSSShhd', '.hhSbbbSSSbbbshd', '.shSSSSSSSSSSshs', 'ssSSwkkSSSkkwSst', '.sSSwkkSSSkkwSst', '..sSSSSSrSSSSSt.', '..sScSSSrrSScst.', '...sSSSSSSSSSst.', '...tSmSSSSmSst..', '....tsmmmmsst...', '.....ttsssstt...'],
-  AE: ['....hhhhhhhh....', '..hhHHHHhhhhhh..', '.hhHHHHHHhhhhhh.', '.hHHHhhhHHhhhhhh', 'hhHhhhhhhhHhhhhh', 'hhhhhhhhhhhhhShh', 'hhhhhhhhhhhSSSSh', 'hhhhhhhhhsSSSSS.', '.hhhhshhsSSSbbb.', '.dhhsssSSSSSSSS.', '.ddhseesSSSSwkS.', '..dhseesSSSSwkSS', '...dssssSSSSSSSS', '....tssSScSSSSS.', '....tsSSSSSSSr..', '.....tsSSSSSmm..', '.....ttsSSSSS...', '......ttttttt...']
+  DE: ['..h..hWWcWW.....', 'h.hhWWWWcWWWc...', '.hhWWcWWWWcWWc..', 'hhWzWWhWWWcWWWc.', '.hhzhWhhWzhWWcW.', 'hhhhhzhhhWhhWWcW', 'h.hhhhhhhzhsSWcW', '.hhhhhhhhhsSSSWz', 'hhhhsshhsSbbbbW.', '..hsesshSSsbbbWc', '.hhseeshSSooooWc', '...sesstSSoyyoWS', '...tssttSSvooSzSS', '....ttvttSSRvSSst', '....uttvtSSRSSst.', '.....uttvtSSSoo..', '......uuttSSSs...', '........uttSt....'],
+  AS: ['.....hh.hhhh....', '...hhHHhhWWWhh..', '..hhHHHhWWWWWhh.', '.hhHHhhhWzWWWWhd', '.hhHhhhhhhzWWWhd', '.hhhhhhShhhzWWhd', '.hhhhSSSShhhWWhd', '.hhsSSSSSSSShWhd', '.hbbbbbSSbbbbWhd', '.sbbbsbsSsbbbbhs', 'ssSSssSSSSssSSst', '.sSSwkkSsSkkwSst', '..sSskkSsSkksSt.', '..sSSSSSsSSSSst.', '...sSrSttsSrSst.', '...tumSSSSSmut..', '....tuummmmut...', '.....tuuuuut....'],
+  AE: ['....hh.hhhhh....', '..hhHHHhhWWWhh..', '.hhHHHHhhWWWWhh.', '.hHHHhhHhhzWWWhh', 'hhHhhhhhhhhzWWWh', 'hhhhhhhhhhhhzWWh', 'hhhhhhhhhhhSShWW', 'hhhhhhhhhsSSSSW.', '.hhhhshhsSSbbbb.', '.dhhsssSSSSbbbb.', '.ddhseesSSSSssS.', '..dhseesSSSSwkSS', '...dsssSSSSSskSS', '....tssSSSSSSSSS', '....tuSSSSSrSst.', '.....tuSSSSSSm..', '.....ttuuSSmm...', '......ttuuuut...']
 };
 function headInk(D) {
   const sk = D ? M.PALE : M.SKIN;
@@ -20,59 +21,118 @@ function headInk(D) {
     w: [M.BONE, 7], k: [M.TAR, 1], y: [M.GOLD, 7, 1], h: [M.PELO, 2], H: [M.PELO, 4], d: [M.PELO, 1], W: [M.BONE, 5], z: [M.BONE, 1] };
 }
 // llama viva de vela
-function wick(sp, x, y, f, big) {
+function wick(sp, x, y, f, big, wind = 0) {
   const l = [0, 1, 0, -1][(f + x) & 3], W = big ? [1, 2, 2, 2, 2, 1, 1, 0, 0] : [0, 1, 1, 1, 0, 0]; sp.set(x, y, M.TAR, 1);
-  W.forEach((w, j) => { for (let i = -w; i <= w; i++) sp.set(x + i + (j > W.length - 3 ? l : 0), y - 1 - j, M.GOLD, 7 - Math.abs(i) * 1.3 - j * (big ? .22 : .4), 0, 1, 1); });
+  W.forEach((w, j) => { for (let i = -w; i <= w; i++) sp.set(x + i + (j > W.length - 3 ? l : 0) - Math.round(wind * j * .5), y - 1 - j, M.GOLD, 7 - Math.abs(i) * 1.3 - j * (big ? .22 : .4), 0, 1, 1); });
 }
-function candle(sp, x, y, h, f) {
+function candle(sp, x, y, h, f, wind) {
   for (let j = 0; j < h; j++) for (let i = -1; i <= 1; i++) sp.set(x + i, y - j, M.BONE, 5.6 - i * 1.2, i * .4, .9, j > h - 3 ? .2 : 0);
-  sp.set(x - 2, y + 1, M.BONE, 5); sp.set(x - 1, y + 2, M.BONE, 4); sp.set(x + 2, y, M.BONE, 4); wick(sp, x, y - h, f, false);
+  sp.set(x - 2, y + 1, M.BONE, 5); sp.set(x - 1, y + 2, M.BONE, 4); sp.set(x + 2, y, M.BONE, 4); wick(sp, x, y - h, f, false, wind);
 }
 
-function drawPriest(ver, dir, f, walking) {
-  const P = PRIEST, sp = new Spr(P.W, P.H, P.AX, P.AY), cx = P.AX, g = P.AY, D = ver === 'D', E = dir === 'E', id = ver + dir, art = PRIEST_ART[id], ax = ART_AX[id];
-  const a = f / (walking ? P.WALK : P.IDLE) * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a), br = !walking && (f === 1 || f === 2) ? 1 : 0;
-  const bob = walking ? -Math.round(Math.abs(cs) * (D ? 1.2 : 1.7)) : 0, up = y => y + bob - (y < -27 ? br : 0); // respira: solo sube el torso
+// Animaciones: i reposo, w andar, n correr, j salto (0 impulso, 1 sube, 2 arriba, 3 cae, 4 aterriza),
+// r rodar (0 se lanza, 1-6 hecho un ovillo, 7 se levanta), g guardia, gw guardia andando, gt guardia a medias.
+// Cada una es una pose: cr agacharse, lean inclinarse, hem subir el bajo, trail/kick vuelo de la tela, legs [cerca, lejos].
+function priestPose(D, an, f) {
+  const a = f / PRIEST.ANIMS[an] * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a), leg = (x, lift = 0, pitch = 0) => ({ x, lift, pitch });
+  const p = { cr: 0, lean: 0, hem: 0, trail: 0, kick: 0, rip: 0, sway: 0, arm: 0, wind: 0, hx: 0, hy: 0, guard: 0, blink: false, legs: [leg(3), leg(-4)] };
+  // pie: apoyado va hacia atrás con el suelo; en el aire vuelve adelante
+  const step = (ph, stance, r, up, heel) => { ph = (ph % 1 + 1) % 1; if (ph < stance) { const u = ph / stance; return leg(lerp(r, -r, u), 0, u > .7 ? (u - .7) / .3 * heel : 0); } const u = (ph - stance) / (1 - stance); return leg(lerp(-r, r, u * u * (3 - 2 * u)), Math.sin(u * Math.PI) * up, (1 - u) * heel); };
+  const ph = f / 8;
+  if (an === 'i') { p.cr = f === 1 || f === 2 ? -1 : 0; p.sway = sn * .35; p.blink = f === 3; p.hy = D && f === 2 ? 1 : 0; }
+  if (an === 'w' || an === 'gw') { const r = an === 'gw' ? 5 : D ? 8 : 10; // el demacrado arrastra el pie descalzo
+    p.legs = [step(ph, D ? .64 : .58, r, D ? 1 : 4, D ? 1 : 3), step(ph + .5, .58, r, 4, 3)]; p.cr = -Math.round(Math.abs(cs) * -1.6 + 1.2) + (D && ph > .5 ? 1 : 0); p.lean = D ? 2 : 1; p.sway = sn * 1.4; p.trail = .20 + .10 * cs; p.kick = .16 * Math.abs(sn); p.arm = Math.round(sn * 1.6); p.wind = .4; p.hx = Math.round(cs * .6); }
+  if (an === 'n') { p.legs = [step(ph, .38, 14, 9, 6), step(ph + .5, .38, 14, 9, 6)]; p.cr = Math.round(1 + 2 * Math.cos(a * 2)); p.lean = D ? 11 : 8; p.hem = 6; p.trail = .62 + .12 * cs; p.kick = .22 + .12 * Math.abs(sn); p.rip = 1.6; p.sway = sn; p.arm = Math.round(sn * 2.4); p.wind = 1.5; p.hy = D ? 2 : 1; }
+  if (an === 'j') Object.assign(p, [
+    { cr: 9, lean: 4, hem: 0, trail: .12, kick: .1, legs: [leg(4), leg(-5)] },
+    { cr: -2, lean: 5, hem: 3, trail: .06, wind: .5, legs: [leg(5, 8, 1), leg(-7, 1, 6)] },
+    { cr: 3, lean: 3, hem: 6, trail: .22, kick: .12, rip: 1, legs: [leg(6, 10), leg(-4, 8, 4)] },
+    { cr: 0, lean: 1, hem: 9, trail: .5, kick: .28, rip: 1.4, arm: 1, hy: 1, legs: [leg(5, 3), leg(-5, 5, 2)] },
+    { cr: 11, lean: 5, hem: 0, trail: .34, kick: .2, hy: 1, legs: [leg(6), leg(-7, 0, 2)] }][f]);
+  if (an === 'r') Object.assign(p, f === 0 ? { cr: 15, lean: 13, hem: 2, trail: .4, wind: 1.5, legs: [leg(5), leg(-11, 0, 5)] } : { cr: 14, lean: 7, trail: .4, kick: .1, wind: 1, hy: 1, legs: [leg(7), leg(-6, 0, 4)] });
+  if (an[0] === 'g') { p.guard = an === 'gt' ? .5 : 1; p.cr += an === 'gt' ? 3 : 5; p.lean = an === 'gt' ? 1 : 3; p.hy = 1; p.arm = 0; if (an !== 'gw') { p.legs = [leg(5), leg(-6)]; p.trail = .12; p.kick = .08; if (an === 'g') { p.cr += f === 1 || f === 2 ? 0 : 1; p.sway = sn * .4; } } }
+  return p;
+}
+
+function drawPriest(ver, dir, an, f) {
+  const P = PRIEST, D = ver === 'D'; if (an === 'r' && f > 0 && f < 7) return drawBall(D, f - 1);
+  const sp = new Spr(P.W, P.H, P.AX, P.AY), cx = P.AX, g = P.AY, E = dir === 'E', id = ver + dir, art = PRIEST_ART[id], ax = ART_AX[id], p = priestPose(D, an, f);
+  const up = y => y + p.cr, tx = y => Math.round(p.lean * -y / 50);
   const MAT = { N: M.NEGRO, C: M.CAPA, B: M.BONE, S: D ? M.PALE : M.SKIN, O: D ? M.OCRE : M.GOLD };
 
-  // pies (perfil): el demacrado lleva uno descalzo y lo arrastra
-  if (E) {
-    const reach = walking ? (D ? 5 : 7) : 0, foot = (x, lift, far, bare) => { const m = bare ? M.PALE : M.NEGRO, s = (bare ? 4 : 3) - (far ? 1.4 : 0);
-      sp.limb(x, g - 9 - lift, x, g - 3 - lift, 2, 1.8, m, s - .6); sp.ell(x + 2, g - 1.6 - lift, 4.6, 2.4, m, s); if (bare) for (let i = 4; i < 7; i++) sp.set(x + i, g - lift, m, 3 + (i & 1) * 2); };
-    foot(cx - 2 - sn * reach + (walking ? 0 : -2), walking ? Math.max(0, -cs) * 2.4 : 0, true, false);
-    foot(cx + 1 + sn * reach + (walking ? 0 : 2), walking ? Math.max(0, cs) * (D ? .8 : 2.4) : 0, false, D);
+  // piernas (perfil): el demacrado lleva un pie descalzo
+  if (E) for (const k of [1, 0]) {
+    const l = p.legs[k], bare = D && !k, m = bare ? M.PALE : M.NEGRO, s = (bare ? 4 : 3) - (k ? 1.4 : 0), X = cx + l.x, Y = g - l.lift, hx = cx + tx(-20) + (k ? -1 : 1), hy = g + Math.min(-12, -21 + p.cr), kx = (X + hx) / 2 + 3 + l.lift * .35, ky = (Y - 6 + hy) / 2 + 1;
+    sp.limb(hx, hy, kx, ky, 3.4, 2.8, M.NEGRO, s - .6); sp.limb(kx, ky, X - l.pitch * .3, Y - 4 - l.pitch * .7, 2.5, 1.8, m, s - .5);
+    sp.limb(X - 1 - l.pitch * .2, Y - 2 - l.pitch, X + 4, Y - 1.6, 2.3, 1.9, m, s); if (bare) for (let i = 3; i < 6; i++) sp.set(X + i, Y, m, 3 + (i & 1) * 2);
   }
-  // cirio con mango, detrás de la mano
-  if (!D) { const x = cx + (E ? 12 : 13); for (let y = -42; y < -26; y++) for (let i = 0; i < 2; i++) sp.set(x + i, g + up(y), M.WOOD, 5 - i * 1.6);
-    for (let y = -64; y < -41; y++) for (let i = -1; i <= 2; i++) sp.set(x + i, g + up(y), M.BONE, 6 - i * .9 - (y > -44 ? 1 : 0), i * .3, .9); for (const i of [-2, 3]) sp.set(x + i, g + up(-63), M.BONE, 4.6); sp.set(x - 1, g + up(-61), M.BONE, 7); sp.set(x - 2, g + up(-62), M.BONE, 5.4); wick(sp, x, g + up(-65), f, true); }
+  // cirio con mango, detrás de la mano; en guardia lo adelanta
+  if (!D) { const x = cx + (E ? 12 : 13) + p.arm + tx(-34) + Math.round(p.guard * 4); for (let y = -42; y < -26; y++) for (let i = 0; i < 2; i++) sp.set(x + i, g + up(y), M.WOOD, 5 - i * 1.6);
+    for (let y = -64; y < -41; y++) for (let i = -1; i <= 2; i++) sp.set(x + i, g + up(y), M.BONE, 6 - i * .9 - (y > -44 ? 1 : 0), i * .3, .9); for (const i of [-2, 3]) sp.set(x + i, g + up(-63), M.BONE, 4.6); sp.set(x - 1, g + up(-61), M.BONE, 7); sp.set(x - 2, g + up(-62), M.BONE, 5.4); wick(sp, x, g + up(-65), f, true, p.wind); }
 
-  // cuerpo: se remuestrea por filas para que la tela se balancee
-  const n = art.length;
-  for (let j = 0; j < n; j++) {
-    const y = -53 + j, t = clamp((y + 38) / 38), row = art[j], w = row.length / 2, sway = (walking ? sn * 1.3 : sn * .35) * t * t, trail = walking && E ? t * t * (.22 + .10 * cs) : 0, kick = walking && E ? t * t * .16 * Math.abs(sn) : 0;
+  // cuerpo: cada fila se remuestrea para agacharse, inclinarse y que la tela vuele
+  const B0 = E ? -4 : 0, yc = -28 + p.cr, yb = B0 - p.hem, armR = { DE: [18, 24], AE: [11, 17] }[id], armI = D ? 18 : 19;
+  for (let Y = -53 + p.cr; Y <= yb; Y++) {
+    const y = Math.round(Y <= yc ? Y - p.cr : -28 + (Y - yc) / (yb - yc) * (B0 + 28)), j = y + 53, row = art[j]; if (!row) continue;
+    const t = clamp((y + 38) / 38), w = row.length / 2, sway = p.sway * t * t + Math.sin(y * .34 + f / 4 * Math.PI) * p.rip * t, trail = t * Math.sqrt(t) * p.trail, kick = t * t * p.kick, lx = tx(Y), arm = armR && j >= armR[0] && j <= armR[1] ? p.arm : 0;
     let l = w, r = 0; for (let i = 0; i < w; i++) if (row[i * 2] !== '.') { l = Math.min(l, i); r = Math.max(r, i); }
-    for (let X = -20; X < 28; X++) {
-      let q = X - sway; q = q < 0 ? q / (1 + trail) : q / (1 + kick); const i = Math.round(q) + ax; if (i < 0 || i >= w || row[i * 2] === '.') continue;
+    for (let X = -34; X < 34; X++) {
+      let q = X - lx - sway; q = q < 0 ? q / (1 + trail) : q / (1 + kick); let i = Math.round(q) + ax; if (arm && i >= armI - 1) i = i - arm >= armI ? i - arm : Math.min(i, armI - 1); if (i < 0 || i >= w || row[i * 2] === '.') continue;
       const c = row[i * 2], s = +row[i * 2 + 1], u = clamp((i - (l + r) / 2) / ((r - l) / 2 || 1), -1, 1) * .75;
-      sp.set(cx + X, g + up(y), MAT[c], (c === 'N' && s > 2) || (c === 'B' && !D) ? s + 1 : s, u, Math.sqrt(1 - u * u));
-      if (br && y === -27) sp.set(cx + X, g - 28, MAT[c], s, u, Math.sqrt(1 - u * u));
+      sp.set(cx + X, g + Y, MAT[c], (c === 'N' && s > 2) || (c === 'B' && !D) ? s + 1 : s, u, Math.sqrt(1 - u * u));
     }
   }
   // alzacuellos y crucifijo, que a este tamaño se perdían
-  const nk = cx + (E ? (D ? 4 : 3) : 0);
+  const nk = cx + tx(-50) + (E ? (D ? 4 : 3) : 0);
   for (let j = 0; j < 3; j++) for (let i = -3; i <= 3; i++) { const tab = E ? i > 0 && i < 3 : Math.abs(i) < 2; sp.set(nk + i, g + up(-50 + j), tab ? M.BONE : M.NEGRO, tab ? (D ? 5 : 7) - j * .6 : 1.6); }
   if (!E) { const y0 = -44; for (const k of [-1, 1]) for (let j = 0; j < 4; j++) sp.set(cx + 1 + k * (3 - j * .7), g + up(y0 - 3 + j), M.IRON, 3.6); for (let j = 0; j < 9; j++) { sp.set(cx + 1, g + up(y0 + j), M.IRON, 7); sp.set(cx + 2, g + up(y0 + j), M.IRON, 4.4); } for (let i = -1; i <= 4; i++) { sp.set(cx + i, g + up(y0 + 2), M.IRON, 7); sp.set(cx + i, g + up(y0 + 3), M.IRON, 4.4); } }
   // cabeza
-  const ink = headInk(D), [ox, oy] = HEAD_AT[id], nod = D && f === 2 && !walking ? 1 : 0, y0 = g + up(-oy) + nod, blink = !walking && f === 3, px = new Set();
-  HEADS[id].forEach((row, j) => [...row].forEach((ch, i) => { let q = ink[ch]; if (!q) return; if (blink && 'wk'.includes(ch)) q = [M.SKIN, 2.6]; if (blink && ch === 'y') q = [M.GOLD, 3, .3];
+  const ink = headInk(D), ox = HEAD_AT[id][0] + tx(-56) + p.hx, y0 = g + up(-HEAD_AT[id][1]) + p.hy, px = new Set();
+  HEADS[id].forEach((row, j) => [...row].forEach((ch, i) => { let q = ink[ch]; if (!q) return; if (p.blink && 'wk'.includes(ch)) q = [M.SKIN, 2.6]; if (p.blink && ch === 'y') q = [M.GOLD, 3, .3];
     const X = cx + ox + i, Y = y0 + j, u = (i - 8) / 10; sp.set(X, Y, q[0], q[1] + (ch === 'h' && (i * 2 + j) % 5 === 0 ? 1 : 0), u, .7, q[2] || 0); px.add(Y * P.W + X); }));
   // contorno negro alrededor de la cabeza, como el resto del diseño
-  for (const p of px) for (const o of [1, -1, P.W, -P.W]) if (!sp.m[p + o]) sp.set((p + o) % P.W, (p + o) / P.W | 0, M.NEGRO, 0);
+  for (const o0 of px) for (const o of [1, -1, P.W, -P.W]) if (!sp.m[o0 + o]) sp.set((o0 + o) % P.W, (o0 + o) / P.W | 0, M.NEGRO, 0);
   if (D) { // velas en la cabeza y en el hombro
-    for (const [x, h] of E ? [[5, 4], [9, 7]] : [[5, 4], [9, 7]]) candle(sp, cx + ox + x, y0 + 1, h, f);
-    candle(sp, cx + (E ? -5 : -7), g + up(-51), 4, f + 1); }
+    for (const [x, h] of [[5, 4], [9, 7]]) candle(sp, cx + ox + x, y0 + 1, h, f, p.wind);
+    candle(sp, cx + tx(-51) + (E ? -5 : -7), g + up(-51), 4, f + 1, p.wind); }
+  if (p.guard) (D ? waxShield : lightShield)(sp, cx + tx(-34), g + up(0), p.guard, f);
+  const h = P.hand[ver][dir]; sp.hand = [h[0] + tx(-h[1]) + (D ? p.arm : 0), h[1] - p.cr];
   return sp;
 }
+
+// Guardia del demacrado: el brazo de cera se hincha en una mano enorme que hace de escudo
+function waxShield(sp, x, g, k, f) {
+  const X = x + lerp(10, 16, k), Y = g - 30, wax = (x0, y0, x1, y1, r0, r1, b) => { sp.limb(x0, y0, x1, y1, r0 + 1, r1 + 1, M.NEGRO, 0, 0); sp.limb(x0, y0, x1, y1, r0, r1, M.BONE, b, 2.6); };
+  wax(x - 1, g - 40, X - 3, Y + 4, 3, 3.4, 2.6);
+  const L = lerp(6, 14, k); for (const [i, l] of [[3, .5], [2, 1], [1, .9], [0, .62]]) wax(X - 5 + i * 3.6, Y - 3, X - 7 + i * 4.6 + (i & 1), Y - 5 - L * l, 2.1, 1.3, 3.2 - i * .3);
+  sp.ell(X, Y + 1, 9.4, 9.4, M.NEGRO, 0, 0); wax(X - 5, Y + 3, X - 10, Y - 3, 1.9, 1.2, 3.4); sp.ell(X, Y + 1, 8.4, 8.4, M.BONE, 2.8, 2.8);
+  for (const [i, l] of [[-6, 7], [-3, 11], [1, 8], [4, 13], [6, 6]]) for (let j = 0; j < l * k + (f + i & 1); j++) { sp.set(X + i, Y + 6 + j, M.BONE, 4.6 - j * .12); sp.set(X + i + 1, Y + 6 + j, M.BONE, 2.6); }
+  for (let i = 0; i < 3; i++) sp.line(X - 3 + i * 3.6, Y - 5, X - 3 + i * 3, Y + 1, M.BONE, 1.6); // tendones
+  for (const [i, j, l] of [[-6, -9, 5], [-2, -12, 7], [3, -10, 6], [7, -7, 5], [-4, 0, 4], [5, 1, 5]]) for (let q = 0; q < l * k; q++) { sp.set(X + i, Y + j + q, M.BONE, 6 - q * .25); if (q === l - 1) sp.set(X + i, Y + j + q + 1, M.BONE, 1.4); } // chorretones
+}
+// Guardia del padre bueno: la llama del cirio abre un arco de luz
+function lightShield(sp, x, g, k, f) {
+  for (let i = -28; i <= 28; i++) { const X = x + 10 + Math.sqrt(1 - (i / 30) ** 2) * 11 * k, Y = g - 37 + i; for (let j = 0; j < 4; j++) if (j < 2 || (i + j + f) % 3 === 0) sp.set(X - j, Y, M.GOLD, 7 - j * 1.1 - Math.abs(i) * .07, 0, 1, 1 - j * .2); }
+}
+
+// Hecho un ovillo: se pinta en coordenadas del cuerpo y la luz se calcula ya girada
+function drawBall(D, k) {
+  const P = PRIEST, sp = new Spr(P.W, P.H, P.AX, P.AY), R = 17, K = 14 / 17, cy = P.AY - R + 1, rot = k / 6 * Math.PI * 2 + .5, c = Math.cos(rot), s = Math.sin(rot), E = (x, y, a, b, r, q = r) => ((x - a) / r) ** 2 + ((y - b) / q) ** 2;
+  const trim = D ? M.OCRE : M.GOLD, cape = D ? M.CAPA : M.BONE, skin = D ? M.PALE : M.SKIN;
+  sp.area(P.AX - 21, cy - 21, P.AX + 21, cy + 21, (X, Y) => {
+    const dx = X - P.AX, dy = Y - cy, x = (dx * c + dy * s) * K, y = (-dx * s + dy * c) * K, d = Math.hypot(x * 1.04, y * (y > 0 ? .98 : 1.08)) / 14 + (hash(Math.atan2(y, x) * 5 | 0, 3) - .5) * .05, u = dx / R, v = dy / R, n = Math.sqrt(Math.max(.05, 1 - u * u - v * v)), sh = lit(u, n, -v) * 2.4;
+    const put = (m, b, e = 0) => [m, clamp(b + sh, .3, 7), clamp(u, -1, 1), n, e];
+    const foot = E(x, y, 6, 12, 5, 2.8), head = E(x, y, 8, -5, 6.6);
+    if (foot < 1) return put(D ? M.PALE : M.NEGRO, D ? 3 : 2);
+    if (head < 1) { if (head > .78) return [M.NEGRO, 0, u, n]; if (y < -7 || x < 6) return D && y < -7.5 && x > 6 ? put(M.BONE, 3.2) : !D && x > 8 && y < -8 ? put(M.BONE, 4) : put(M.PELO, 1.4); if (D && Math.abs(x - 10.5) < 2 && Math.abs(y + 4.5) < 1.8 && !(Math.abs(x - 10.8) < 1 && Math.abs(y + 4.4) < .9)) return [M.NEGRO, .6, 0, 1]; if (Math.abs(x - 10.8) < 1 && Math.abs(y + 4.4) < 1) return D ? [M.GOLD, 7, 0, 1, 1] : [M.TAR, 1, 0, 1]; return put(skin, 3); }
+    if (d > 1) return null; if (d > .92) return [M.NEGRO, 0, u, n];
+    const in0 = E(x, y, 6, 4, 9, 8.5); if (in0 < 1) return in0 > .74 ? put(trim, 3.4) : put(M.NEGRO, 2);
+    const fold = Math.sin(Math.atan2(y, x) * 7 + d * 5); return put(cape, (D ? 2.8 : 4) + (fold > .6 ? 1 : fold < -.6 ? -1.3 : 0));
+  });
+  sp.hand = [0, R]; return sp;
+}
+
+function drawShadow(i) { const w = 13 - i * 3, sp = new Spr(30, 11, 15, 5); for (let y = -4; y <= 4; y++) for (let x = -w; x <= w; x++) if ((x / w) ** 2 + (y / (w * .3)) ** 2 < 1 && (i < 1 || (x + y & 1))) sp.set(15 + x, 5 + y, M.NEGRO, 0, 0, 1, 0, 0); return sp; }
 
 function drawCenser() {
   const sp = new Spr(13, 17, 6, 8);
