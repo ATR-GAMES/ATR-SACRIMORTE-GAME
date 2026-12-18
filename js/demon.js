@@ -7,14 +7,16 @@ const DEMON = { W: 348, H: 306, AX: 174, AY: 300, FPS: 16 };
 // Pose base y variaciones. Manos en coordenadas reflejadas: x hacia fuera, ángulo 0 = hacia fuera, 1.57 = arriba.
 // sh hombros, hip cintura, lean inclinarse, yaw girarse (-1 izquierda), h* cabeza, l*/r* manos (c cerrar, p señalar), chest costillas abiertas
 const DPOSE = {
-  base: { sh: 150, hip: 88, lean: 0, yaw: -.6, hx: -4, hz: 42, roll: 0, jaw: .04, lid: .72, gx: -.75, gy: -.45, wing: .06, flap: 0, lx: 64, lz: 50, la: -1.5, lc: .3, lp: 0, rx: 66, rz: 54, ra: -1.5, rc: .35, rp: 0, chest: .08, glow: .4, fire: 1, flare: 0, drag: 0, air: 0 },
-  above: { sh: -40, hip: -100, hz: 34, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, lx: 80, lz: 96, la: 1.4, lc: .1, rx: 82, rz: 96, ra: 1.4, rc: .1, fire: .25, glow: .1, air: 1, wing: .12 },
-  grip1: { sh: -36, hip: -96, hz: 34, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, lx: 80, lz: 133, la: -1.2, lc: .5, rx: 82, rz: 96, ra: 1.4, rc: .1, fire: .25, glow: .1, air: 1, wing: .12 },
-  grip2: { sh: -24, hip: -84, hz: 34, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, lx: 80, lz: 131, la: -1.2, lc: .6, rx: 82, rz: 136, ra: -1.2, rc: .5, fire: .25, glow: .1, air: 1, wing: .12 },
-  peek: { sh: 158, hz: 28, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, lx: 84, lz: 131, la: -1.3, lc: .55, rx: 86, rz: 135, ra: -1.3, rc: .55, fire: .35, glow: .1, air: 1, wing: .25 },
-  open: { sh: 158, hz: 28, hx: 0, yaw: 0, lid: 1, gx: 0, gy: 0, lx: 84, lz: 131, la: -1.3, lc: .55, rx: 86, rz: 135, ra: -1.3, rc: .55, fire: .9, glow: .3, air: 1, wing: .25 },
-  hunt: { sh: 156, hz: 25, hx: -9, yaw: -.5, roll: -.16, lid: .7, gx: -1, gy: -.8, lx: 84, lz: 131, la: -1.3, lc: .65, rx: 86, rz: 135, ra: -1.3, rc: .55, fire: .9, glow: .3, air: 1, wing: .25 },
-  roar0: { sh: 160, hz: 34, hx: 0, yaw: .1, roll: .14, lid: 1, gx: 0, gy: -.2, jaw: 1, lx: 84, lz: 131, la: -1.3, lc: .75, rx: 86, rz: 135, ra: -1.3, rc: .75, fire: 1.5, glow: .8, chest: .5, air: 1, wing: .3 },
+  base: { sh: 150, hip: 88, lean: 0, yaw: -.6, hx: -4, hz: 42, roll: 0, jaw: .04, lid: .72, gx: -.75, gy: -.45, wing: .06, flap: 0, lx: 64, lz: 50, la: -1.5, lc: .3, lp: 0, rx: 66, rz: 54, ra: -1.5, rc: .35, rp: 0, chest: .08, glow: .4, fire: 1, flare: 0, drag: 0, air: 0, lg: 0, rg: 0 },
+  above: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: 0, rg: 0, sh: -40, hip: -100, hz: 34, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, fire: .25, glow: .1, air: 1, wing: .12 },
+  reach1: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: .5, rg: 0, sh: -36, hip: -96, hz: 34, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, fire: .25, glow: .1, air: 1, wing: .12 },
+  grip1: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: 1, rg: 0, sh: -36, hip: -96, hz: 34, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, fire: .25, glow: .1, air: 1, wing: .12 },
+  reach2: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: 1, rg: .5, sh: -24, hip: -84, hz: 34, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, fire: .25, glow: .1, air: 1, wing: .12 },
+  grip2: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: 1, rg: 1, sh: -24, hip: -84, hz: 34, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, fire: .25, glow: .1, air: 1, wing: .12 },
+  peek: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: 1, rg: 1, sh: 158, hz: 28, hx: 0, yaw: 0, lid: 0, gx: 0, gy: 0, fire: .35, glow: .1, air: 1, wing: .25 },
+  open: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: 1, rg: 1, sh: 158, hz: 28, hx: 0, yaw: 0, lid: 1, gx: 0, gy: 0, fire: .9, glow: .3, air: 1, wing: .25 },
+  hunt: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: 1, rg: 1, sh: 156, hz: 25, hx: -9, yaw: -.5, roll: -.16, lid: .7, gx: -1, gy: -.8, fire: .9, glow: .3, air: 1, wing: .25 },
+  roar0: { lx: 39, lz: 130, la: -1.3, lc: .5, rx: 50, rz: 138, ra: -1.3, rc: .5, lg: 1, rg: 1, sh: 160, hz: 34, hx: 0, yaw: .1, roll: .14, lid: 1, gx: 0, gy: -.2, jaw: 1, fire: 1.5, glow: .8, chest: .5, air: 1, wing: .3 },
   dive: { sh: 152, hip: 96, yaw: -.1, hx: 0, hz: 28, gx: 0, gy: -1, jaw: .5, lid: .9, wing: .3, flap: 1.2, lx: 46, lz: 70, la: -1.2, lc: .1, rx: 50, rz: 62, ra: -1.2, rc: .1, drag: 1, air: 1, fire: 1.4 },
   brake: { sh: 158, hip: 98, yaw: -.1, hx: 0, hz: 38, gx: 0, gy: -1, jaw: .7, lid: 1, wing: 1, flap: 1, lx: 104, lz: 158, la: .5, lc: .1, rx: 104, rz: 152, ra: .5, rc: .1, drag: .3, air: .7, chest: .5, fire: 1.4 },
   land: { sh: 88, hip: 46, hx: -8, hz: 20, roll: -.1, gy: -.9, jaw: .1, lid: .35, wing: .8, flap: -.9, lx: 66, lz: 9, la: .1, lc: .1, rx: 70, rz: 9, ra: .1, rc: .1, flare: 1.2, fire: .5 },
@@ -85,6 +87,18 @@ class Ink extends Spr {
 // Codo de un brazo de dos huesos: siempre por fuera
 function elbow(x0, z0, x1, z1, A, B) { const dx = x1 - x0, dz = z1 - z0, d = clamp(Math.hypot(dx, dz), 8, A + B - .5), a = (A * A - B * B + d * d) / 2 / d, h = Math.sqrt(Math.max(0, A * A - a * a)), l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, p = [x0 + ux * a + uz * h, z0 + uz * a - ux * h], q = [x0 + ux * a - uz * h, z0 + uz * a + ux * h]; return p[0] * .6 - p[1] > q[0] * .6 - q[1] ? p : q; }
 
+// Mano agarrada al borde roto de la cúpula. g: 0 escondida tras el techo, .5 dedos asomando, 1 doblados sobre el borde y clavados.
+// Lo que queda tras el techo va en sp (el techo lo tapa); los dedos ya doblados, en fr, por delante.
+const GRIP = { l: 39, r: 51, z: 330 };
+function grab(sp, fr, x, k, g, t) {
+  g = clamp(g); const out = g > .62 ? fr : sp, u = clamp(g * 2), b = smooth(.5, 1, g), F = [], mid = domeLip(x * k) - GRIP.z;
+  for (let i = 0; i < 5; i++) { const th = i === 4, o = th ? -15 : (i - 1.5) * 6.6, X = x + o, zs = [-2, 0, 2].map(d => domeLip((X + d) * k) - GRIP.z).sort((a, c) => a - c), L = clamp(zs[1], mid - 9, mid + 9) - 5, l = th ? .62 : [.88, 1.06, 1, .8][i], f = th ? -3 : (i - 1.5) * 1.3, w = Math.sin(t * 7 + i * 1.1) * 2.2 * (1 - b), hid = (1 - u) * -58;
+    const up = [[0, -8], [f * .4 + w * .3, 10 * l], [f + w * .7, 21 * l], [f * 1.5 + w, 30 * l]], dn = [[0, 1], [f * .2, 8 + Math.sin(t * 1.9 + i) * .5], [f * .8, -8 * l], [f * 1.3, -17 * l], [f * 1.2, -27 * l]]; up.push([f * 1.8 + w * 1.2, 40 * l]); F.push({ th, P: up.map((a, j) => [(X + lerp(a[0], dn[j][0], b)) * k, L + hid + lerp(a[1], dn[j][1], b)]) }); }
+  if (b > .9) for (const { th, P } of F) { const e = P[4]; if (th) continue; fr.tube(e[0], e[1] + 3, e[0], e[1] + 1, 3.4, 2.6, M.TAR, .6); fr.tube(e[0], e[1], e[0] + k * 2, e[1] - 5, 1, .7, M.TAR, .6); fr.tube(e[0] + k * 2, e[1] - 5, e[0] - k, e[1] - 11, .7, .5, M.TAR, .6); } // yeso roto bajo las uñas
+  { const W = [(x - 3) * k, mid - 5 + (1 - u) * -58 + lerp(-16, 17, b)]; out.tube(W[0] - 7, W[1] - 1, W[0] + 7, W[1] - 1, 7, 7, M.CARNE, 2); // dorso: nudillos y tendones que nacen de la muñeca
+    for (const { th, P } of F) { const n = b > .5 ? P[1] : P[0]; out.tube(W[0] + (n[0] - W[0]) * .35, W[1], n[0], n[1], th ? 3.6 : 5, th ? 3.4 : 4.6, M.CARNE, 2.4); } for (const { th, P } of F) if (!th && b > .5) out.tube(W[0] + (P[1][0] - W[0]) * .4, W[1] + 3, P[1][0], P[1][1] + 1, 1, 1.3, M.CARNE, 4.4); }
+  for (const { th, P } of F) { const r = th ? .85 : 1; out.tube(P[0][0], P[0][1], P[1][0], P[1][1], 3.6 * r, 4 * r, M.CARNE, 2.8); out.tube(P[1][0], P[1][1], P[2][0], P[2][1], 3.9 * r, 3 * r, M.CARNE, 3.7); out.tube(P[2][0], P[2][1], P[3][0], P[3][1], 3.2 * r, 2.4 * r, M.CARNE, 3.1); for (const q of [1, 2]) out.tube(P[q][0] - .8, P[q][1], P[q][0] + .8, P[q][1], 3.6 * r - q * .5, 3.6 * r - q * .5, M.CARNE, 4.8 - q * .3); out.tube(P[3][0], P[3][1], P[4][0], P[4][1], 2.3 * r, .6, M.BONE, 4.6); }
+}
 function drawDemon(sp, fr, p, t, swing) {
   const C = p.lean, yw = p.yaw, sh = p.sh, hip = p.hip, hy = C + p.hx + yw * 5, hz = sh + p.hz, flick = (i, f = 11) => Math.sin(t * f + i * 2.1) * .5 + Math.sin(t * f * 1.7 + i) * .5, wave = (a, b = 0) => Math.sin(t * a + b);
   const torsoX = z => lerp(C * .2, C, clamp((z - hip) / (sh - hip)));
@@ -112,9 +126,9 @@ function drawDemon(sp, fr, p, t, swing) {
   // --- estola morada con la cruz invertida, que se balancea
   for (const k of [-1, 1]) sp.mesh(2, 14, (u, v) => { const z = lerp(sh + 6, Math.max(26, hip - 46) + p.air * 12 + Math.max(0, p.drag) * 46 * 0, v), sw = (swing * .9 + wave(1.7, k + v * 2) * 2.4) * v * v; return [torsoX(z) + yw * 4 + k * lerp(13, 27 + p.chest * 4, Math.min(1, v * 2.2)) + (u * 2 - 1) * lerp(4, 6.4, v) + sw, z + p.drag * v * v * 20]; }, (u, v) => { const c = (u * 2 - 1); if (v > .93 && hash(Math.floor(u * 8), k + 3) < (v - .9) * 8) return false; const cr = Math.abs(c) < .2 && v > .62 && v < .86 || Math.abs(c) < .62 && v > .77 && v < .805; fM = Math.abs(c) > .72 || cr || v > .9 ? M.OCRE : M.PURP; fS = (fM === M.PURP ? 2.6 : 3.8) - c * .8 + Math.sin(v * 17 + t) * .4; fX = c * .6; return true; });
   // --- brazos larguísimos
-  for (const k of [-1, 1]) { const s = k < 0 ? 'l' : 'r', S0 = [(C + yw * 3) * k + 35, sh - 6], H = [p[s + 'x'], p[s + 'z']], d = Math.hypot(H[0] - S0[0], H[1] - S0[1]), f = d > 121 && fr === sp ? 121 / d : 1; H[0] = S0[0] + (H[0] - S0[0]) * f; H[1] = S0[1] + (H[1] - S0[1]) * f; const e = elbow(S0[0], S0[1], H[0], H[1], 58, 64);
+  for (const k of [-1, 1]) { const s = k < 0 ? 'l' : 'r', S0 = [(C + yw * 3) * k + 35, sh - 6], hang = fr !== sp, gx = GRIP[s], H = hang ? [gx, domeLip(gx * k) - GRIP.z - 6 - (1 - clamp(p[s + 'g'] * 2)) * 58] : [p[s + 'x'], p[s + 'z']], d = Math.hypot(H[0] - S0[0], H[1] - S0[1]), f = d > 121 && fr === sp ? 121 / d : 1; H[0] = S0[0] + (H[0] - S0[0]) * f; H[1] = S0[1] + (H[1] - S0[1]) * f; const e = hang ? [gx + 36, H[1] - 8] : elbow(S0[0], S0[1], H[0], H[1], 58, 64); // colgado: el codo queda fuera, tras el techo
     sp.tube(S0[0] * k, S0[1], e[0] * k, e[1], 8, 5, M.CARNE, 3, 2.6, 11 + k); sp.tube(e[0] * k, e[1], H[0] * k, H[1], 5.4, 3.4, M.CARNE, 2.8, 2.6, 15 + k); const bx = e[0] - (S0[0] + H[0]) / 2, bz = e[1] - (S0[1] + H[1]) / 2, bl = Math.hypot(bx, bz) || 1; sp.tube(e[0] * k, e[1], (e[0] + bx / bl * 11) * k, e[1] + bz / bl * 11, 2.8, .7, M.BONE, 3.8);
-    if (fr === sp || H[1] > 116) claw(fr, H[0], H[1], p[s + 'a'], clamp(p[s + 'c']), p[s + 'p'], k, t); }
+    if (hang) { if (p[s + 'g'] > .03) grab(sp, fr, gx, k, p[s + 'g'], t); } else claw(fr, H[0], H[1], p[s + 'a'], clamp(p[s + 'c']), p[s + 'p'], k, t); }
   // --- muceta sobre los hombros, con ribete
   for (const k of [-1, 1]) sp.mesh(8, 5, (u, v) => { const a = lerp(6, 46, u ** .9), drop = lerp(0, 20, u * u) + v * lerp(14, 25, u); return [C + yw * 3 + k * (a + v * 2), sh + 12 - drop + Math.sin(u * 5 + t * 1.6) * v]; }, (u, v) => { if (v > .9 && hash(Math.floor(u * 14), k + 8) < .4) return false; fX = k * u * .9; fM = v > .78 || u < .07 ? M.OCRE : M.CAPA; fS = (fM === M.OCRE ? 3.6 : 2.7) + Math.sin(u * 14) * .7 - (k > 0 ? .8 : -.3) - v * .6; return true; });
   sp.tube(C + yw * 2, sh - 2, hy, hz - 12, 10, 9, M.CARNE, 2, 2.6, 21);

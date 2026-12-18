@@ -68,6 +68,9 @@ function vault(L0, chain, off) {
 
 // dmg: 0 entera, 1 grietas, 2 grietas al rojo, 3 reventada
 const DOME_W = 368;
+const holeE = (x, j, cx, hk, hj) => Math.hypot((x - cx) / 92 / hk, (j - hj) / 72 / hk) + (vnoise(x / 13, j / 10, 7) - .5) * .5 + (vnoise(x / 4, j / 4, 8) - .5) * .12; // < .92: hueco
+// altura del labio de abajo del boquete a dx del centro: ahí se agarra el demonio
+const domeLip = dx => { let j = DOME.hole; while (j > 380 && holeE(Math.round(DOME_W / 2 + dx), j, DOME_W / 2, 1, DOME.hole) < .92) j--; return j; };
 function dome(dmg) {
   const W = DOME_W, cx = W / 2, N = 16, G = GLASS(), zo = DOME.z + domeUp(.2); // zo: centro de la linterna
   const crack = new Map(), rnd = RNG(91), trace = (a, x, j, n, dir, fork) => { for (let k = 0; k < n; k++) { if (k % 7 === 0) a = dir + (rnd() - .5) * 1.5; const w = k < n * .5 && dmg > 1 ? 1 : 0; for (let o = 0; o <= w; o++) crack.set(Math.round(x + o) + ',' + Math.round(j), 1 - k / n); x += Math.cos(a); j += Math.sin(a) * .85; if (fork && k % 26 === 18) trace(a, x, j, (n - k) * .5, dir + (rnd() < .5 ? .8 : -.8), false); } };
@@ -92,7 +95,7 @@ const st = stars.get(x + ',' + j); if (st && t < .74) return [M.OCRE, st + far *
       return [M.BLUE, 1.5 + far * (1.9 - t) + light + (vnoise(x / 15, j / 9, 5) - .5) * .9 - smooth(.22, .05, t) * 1.1, nx]; }
     if (r > .195) return r > .236 ? [M.STONE, 1.6] : [M.OCRE, r > .21 ? 6 + far * .5 : 4, nx, .8, .2];
 const lx = Math.abs(x + .5 - cx), lj = j - zo; return lx < 1.6 || Math.abs(lj - 5) < 1.3 ? [M.OCRE, 4.4, 0, 1, .3] : [M.GLASS2, 7, 0, 1, .95]; };
-  const H = BAY_H - SPRING, sp = new Spr(W, H, cx, BAY_H - 1), hk = dmg > 3 ? 1.6 : 1, hj = dmg > 3 ? 494 : DOME.hole, E = (x, j) => Math.hypot((x - cx) / 92 / hk, (j - hj) / 72 / hk) + (vnoise(x / 13, j / 10, 7) - .5) * .5 + (vnoise(x / 4, j / 4, 8) - .5) * .12;
+  const H = BAY_H - SPRING, sp = new Spr(W, H, cx, BAY_H - 1), hk = dmg > 3 ? 1.6 : 1, hj = dmg > 3 ? 494 : DOME.hole, E = (x, j) => holeE(x, j, cx, hk, hj);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const j = BAY_H - 1 - y; let q = base(x, j), c = crack.get(x + ',' + j); if (!q) continue;
     if (dmg >= 3) { const e = E(x, j), [r, th] = ringAt(x + .5 - cx, j), w = Math.abs((th / 6.2832 * N + 40.5) % 1 - .5) * 2, rib = w > .8 && r > .3;
