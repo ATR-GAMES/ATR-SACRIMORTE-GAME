@@ -29,6 +29,9 @@ const ACT = {
   shield: { cr: 6, lean: -9, nod: -.12, eye: 0, grit: 1, brow: .5, nx: 14, nz: 58, no: 0.8, fx: 18, fz: 56, fo: 0.8, la: 9, lb: -9, kick: .1, trail: .5, rip: 1.6, wind: -1.5, trem: .8 },
   awe: { cr: 2, lean: -7, nod: .42, eye: 1.7, ey: -1, lift: 1, brow: -.7, open: .6, nx: 9, nz: 36, no: 0.3, fx: 15, fz: 39, fo: 0.6, la: 6, lb: -7, trem: .8, br: 3.4 },
   gather: { lean: 2, nod: -.3, eye: 0, brow: -.2, nx: 9, nz: 38, no: 0, fx: 11, fz: 39, fo: 0, br: 1.6 },
+  // sale a plantar cara muerto de miedo: pasitos cortos, el cuerpo echado atrás y la mano apretada al pecho (fear: las piernas siguen a lo que anda)
+  creep: { cr: 4, lean: -5, nod: .26, hx: -1, eye: 1.6, ey: -.7, brow: -1, lift: .7, open: .2, nx: 6, nz: 27, no: 0, fx: 9, fz: 40, fo: 0, trem: 1.2, br: 4.5, fear: 1 }, flinch: { cr: 8, lean: -13, nod: .3, hx: -2, eye: 1.9, ey: -1, brow: -1, lift: 1, open: .75, nx: 9, nz: 33, no: 0, fx: 20, fz: 54, fo: 1, trem: 1.6, br: 5, fear: 1 },
+  gulp: { cr: 4, lean: -2, nod: -.26, eye: 0, brow: -1, grit: .6, nx: 5, nz: 26, no: 0, fx: 8, fz: 41, fo: 0, trem: 1, br: 5, fear: 1 }, creep2: { cr: 3, lean: 4, nod: .14, eye: 1.3, ey: -.5, brow: -.5, lift: .3, grit: .7, nx: 6, nz: 27, no: 0, fx: 11, fz: 41, fo: 0, trem: 1.1, br: 4, fear: 1 },
   walk: { nod: .06, brow: .7, eye: 1, grit: .25, trem: .15 },
   // cara a cara: la mano cercana lleva ya el incensario
   face: { cr: 1, lean: -2, nod: .26, eye: 1.2, ey: -.6, brow: -.4, lift: .3, nx: 5, nz: 25, fx: 10, fz: 38, fo: 0.2, la: 5, lb: -6, trem: .4, br: 2.4 },
@@ -60,7 +63,7 @@ for (const p of Object.values(ACT)) for (const h of 'nf') { const x = p[h + 'x']
 const ACT_DAMP = { na: 2, nr: 2, fa: 2, fr: 2, no: 2, fo: 2, la: 2, lb: 2 }, ACT_SPEED = { na: .85, nr: .85, fa: .68, fr: .68, eye: 2.6, ex: 3, ey: 2.4, open: 2.4, grit: 2.4, lift: 1.8, brow: 1.6, smile: 1.2, nod: 1.1, hx: 1.2, cr: .9, lean: .9, rip: .8, trail: .7, kick: .7, la: 1.3, lb: 1.3, trem: 3, br: 3, tear: 2, host: 2, cross: 2 };
 
 class Actor {
-  constructor() { this.q = { ...ACT.base }; this.v = {}; for (const k in this.q) this.v[k] = 0; this.to = ACT.base; this.w = 8; this.t = 0; this.acc = 1; this.bl = 2; this.ph = 0; this.talk = false; this.on = false; this.cens = false; this.line = []; this.name = ''; }
+  constructor() { this.q = { ...ACT.base }; this.v = {}; for (const k in this.q) this.v[k] = 0; this.to = ACT.base; this.w = 8; this.t = 0; this.wp = 0; this.sp = 0; this.acc = 1; this.bl = 2; this.ph = 0; this.talk = false; this.on = false; this.cens = false; this.line = []; this.name = ''; }
   go(name, w = 8) { this.to = ACT[name]; this.w = w; this.name = name; return this; }
   // play: guion de gestos [segundos, pose, velocidad]; sustituye al anterior
   play(...line) { this.line = line.map(l => [this.t + l[0], l[1], l[2] || 8]); this.run(); return this; }
@@ -77,8 +80,9 @@ class Actor {
     q.cr -= b * .55 * deep; q.nod += nodT + Math.sin(t * .9) * .02; q.open = Math.max(q.open * (this.talk ? .5 : 1), T * .75); if (this.talk) q.grit *= .2; q.hx += R[0] * q.trem * .3;
     q.na += b * .02 * deep + (this.talk ? Math.sin(t * 3.1) * .05 : 0); q.fa += Math.sin(this.ph - .5) * .02 * deep + (this.talk ? Math.sin(t * 3.7 + 1) * .09 : 0); const tr = Math.sin(t * 41) * q.trem * .45; // el temblor es corto y de las dos manos a la vez
     for (const h of 'nf') { q[h + 'x'] = SHO[h][0] + Math.cos(q[h + 'a']) * q[h + 'r']; q[h + 'z'] = SHO[h][1] + Math.sin(q[h + 'a']) * q[h + 'r'] + (h === 'n' ? tr : -tr); } if (this.bl < 0 && q.eye > .4) q.eye = 0;
-    const leg = (x, p) => ({ x, lift: 0, pitch: p }), base = walk ? priestPose(D, 'w', walk - 1) : { arm: 0, guard: 0, blink: false, legs: [leg(q.la, 0), leg(q.lb, q.cr > 10 ? 4 : 0)], cr: Math.round(q.cr), lean: q.lean, hem: q.hem, trail: Math.max(0, q.trail), kick: Math.max(0, q.kick), rip: Math.max(0, q.rip), wind: q.wind, sway: Math.sin(t * 1.3) * .35 + q.rip * Math.sin(t * 9) * .6, hx: Math.round(q.hx), hy: Math.round(q.hy) };
-    base.live = q; base.t = t; if (!walk) base.arms = true; return base;
+    const leg = (x, p) => ({ x, lift: 0, pitch: p }), fear = this.to.fear, base = walk && !fear ? priestPose(D, 'w', walk - 1) : { arm: 0, guard: 0, blink: false, legs: [leg(q.la, 0), leg(q.lb, q.cr > 10 ? 4 : 0)], cr: Math.round(q.cr), lean: q.lean, hem: q.hem, trail: Math.max(0, q.trail), kick: Math.max(0, q.kick), rip: Math.max(0, q.rip), wind: q.wind, sway: Math.sin(t * 1.3) * .35 + q.rip * Math.sin(t * 9) * .6, hx: Math.round(q.hx), hy: Math.round(q.hy) };
+    if (fear) { const m = clamp(Math.abs(this.sp) / 16), foot = (u, x) => { u -= Math.floor(u); const on = u < .62, k = on ? u / .62 : (u - .62) / .38; return { x: lerp(x, on ? 6 - 12 * k : -6 + 12 * k, m), lift: on ? 0 : Math.sin(k * 3.14) * 4 * m, pitch: on ? 0 : 2 * m }; }, c = Math.cos(this.wp * 12.566); base.legs = [foot(this.wp, 4), foot(this.wp + .5, -5)]; base.cr += Math.round(c * 1.2 * m + R[1] * .8); base.lean += R[2] * .9 + Math.sin(t * 2.3) * .8; base.sway += R[3] * .5; base.trail = .12 * m; } // las rodillas le flojean
+    base.live = q; base.t = t; if (!walk || fear) base.arms = true; return base;
   }
   draw(A, D, walk) { const n = D ? 'pDEz0' : 'pAEz0', s = drawPriest(D ? 'D' : 'A', 'E', 'z', D ? this.t * 10 | 0 : 0, this.pose(D, walk)); A[n].hand = s.hand; return s; }
   roll() { this.R = [0, 1, 2, 3, 4].map(() => (Math.random() - .5) * 2); return this; }

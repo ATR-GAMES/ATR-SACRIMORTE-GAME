@@ -103,8 +103,10 @@ const VS_PT = `#version 300 es
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aC; uniform vec2 uView; out vec4 vC; void main(){ vC=aC; gl_Position=vec4((floor(aP.xy)+.5)/uView*vec2(2.,-2.)+vec2(-1.,1.),0,1); gl_PointSize=aP.z; }`;
 const FS_PT = `#version 300 es
 precision highp float; in vec4 vC; out vec4 o; void main(){ o=vC; }`;
-const FS_OUT = HEAD + `uniform sampler2D uS,uB; uniform vec2 uOut,uView,uShift; uniform float uScale,uCrt,uFade,uT,uRaise; uniform vec2 uPr; out vec4 o;
-void main(){ vec2 d=vec2(gl_FragCoord.x,uOut.y-gl_FragCoord.y); vec2 l=d/uScale+uShift; ivec2 p=ivec2(floor(l)); ivec2 f=ivec2(p.x,int(uView.y)-1-p.y); vec3 c=texelFetch(uS,f,0).rgb; vec2 uv=(vec2(f)+.5)/uView;
+const FS_OUT = HEAD + `uniform sampler2D uS,uB; uniform vec2 uOut,uView,uShift; uniform float uScale,uSoft,uCrt,uFade,uT,uRaise; uniform vec2 uPr; out vec4 o;
+void main(){ vec2 d=vec2(gl_FragCoord.x,uOut.y-gl_FragCoord.y); vec2 l=d/uScale+uShift; ivec2 p=ivec2(floor(l)); ivec2 f=ivec2(p.x,int(uView.y)-1-p.y); vec3 c=texelFetch(uS,f,0).rgb;
+ if(uSoft>.5){ vec2 q=l-.5,b=floor(q),k=clamp((q-b-.5)*uScale+.5,0.,1.); ivec2 a=ivec2(b); int H=int(uView.y)-1; c=mix(mix(texelFetch(uS,ivec2(a.x,H-a.y),0).rgb,texelFetch(uS,ivec2(a.x+1,H-a.y),0).rgb,k.x),mix(texelFetch(uS,ivec2(a.x,H-a.y-1),0).rgb,texelFetch(uS,ivec2(a.x+1,H-a.y-1),0).rgb,k.x),k.y); } // durante el acercamiento los píxeles no bailan
+ vec2 uv=(vec2(f)+.5)/uView;
  c+=texture(uB,uv).rgb*1.15; 
  vec2 q=(vec2(p)+.5)/uView-.5; float dl=length((vec2(p)-uPr)*vec2(1.,1.15))/uView.y; float vg=1.-smoothstep(.28,.95,length(q*vec2(1.05,1.15)))*.72; vg=mix(vg,1.,uRaise*.6); vg=mix(vg,1.,smoothstep(.5,.1,dl)*.7); c*=vg;
  c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-.85)*.55); c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.12); c=pow(max(c,0.),vec3(.94)); c*=uFade;
@@ -165,6 +167,6 @@ class Renderer {
     let k = 0; for (const p of f.parts) { if (k >= 900) break; const x = p.x - cx, y = p.y - p.z - cy; if (x < 0 || y < 0 || x > view[0] || y > view[1]) continue; this.pd.set([x, y, p.s, 0, ...p.c], k++ * 8); }
     if (k) { this.use(this.pP, this.S, {}, { uView: view }); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(this.pva); gl.bindBuffer(gl.ARRAY_BUFFER, this.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.pd.subarray(0, k * 8)); gl.drawArrays(gl.POINTS, 0, k); gl.disable(gl.BLEND); gl.bindVertexArray(this.empty); }
     this.use(this.pB, this.b1, { uS: this.S.t[0] }, { uD: [2, 0], uFirst: { int: 1 } }); gl.drawArrays(gl.TRIANGLES, 0, 3); this.use(this.pB, this.b2, { uS: this.b1.t[0] }, { uD: [0, 1], uFirst: { int: 0 } }); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    this.use(this.pO, null, { uS: this.S.t[0], uB: this.b2.t[0] }, { uOut: [this.cv.width, this.cv.height], uView: view, uShift: f.zoom ? [clamp(f.zoom[1] - cx - this.vw / f.zoom[0] / 2, 0, this.vw * (1 - 1 / f.zoom[0])), clamp(f.zoom[2] - cy - this.vh / f.zoom[0] / 2, 0, this.vh * (1 - 1 / f.zoom[0]))] : [f.cam[0] - cx, f.cam[1] - cy], uScale: this.scale * (f.zoom ? f.zoom[0] : 1), uCrt: f.crt ? 1 : 0, uFade: f.fade, uT: f.t, uRaise: f.raise, uPr: [f.priest[0] - cx, f.priest[1] - 20 - cy] }); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.use(this.pO, null, { uS: this.S.t[0], uB: this.b2.t[0] }, { uOut: [this.cv.width, this.cv.height], uView: view, uShift: f.zoom ? [clamp(f.zoom[1] - cx - this.vw / f.zoom[0] / 2, f.cam[0] - cx, f.cam[0] - cx + this.vw * (1 - 1 / f.zoom[0])), clamp(f.zoom[2] - cy - this.vh / f.zoom[0] / 2, f.cam[1] - cy, f.cam[1] - cy + this.vh * (1 - 1 / f.zoom[0]))] : [f.cam[0] - cx, f.cam[1] - cy], uScale: this.scale * (f.zoom ? f.zoom[0] : 1), uSoft: f.zoom ? 1 : 0, uCrt: f.crt ? 1 : 0, uFade: f.fade, uT: f.t, uRaise: f.raise, uPr: [f.priest[0] - cx, f.priest[1] - 20 - cy] }); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

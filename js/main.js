@@ -85,7 +85,7 @@
     // fotograma que toca
     const back = pr.guard && pr.vx * pr.face < 0, cyc = (n, st) => { const k = (pr.dist / st | 0) % n; return back ? n - 1 - k : k; };
     pr.fr = roll ? 'r' + Math.min(7, u < .1 ? 0 : u > .84 ? 7 : 1 + ((u - .1) / .74 * 6 | 0)) : ak ? atk.k + ak.fr.filter(v => v <= pr.at).length : pr.act === 'charge' ? 'h' + ((pr.at * 14 | 0) % 4) : pr.act === 'jump' ? 'j0' : pr.air ? 'j' + (pr.vz > 55 ? 1 : pr.vz > -55 ? 2 : 3) : pr.land < (pr.moving ? .07 : .15) ? 'j4' : pr.guard ? (pr.guard < 1 ? 'gt0' : pr.moving ? 'gw' + cyc(8, 4) : 'g' + ((t * 3 | 0) % 4)) : pr.moving ? (fast ? 'n' + cyc(8, PRIEST.STEP.n) : 'w' + cyc(8, PRIEST.STEP.w)) : 'i' + ((t * (pr.ver === 'D' ? 2 : 2.6) | 0) % 4);
-    if (pr.act === 'hurt') pr.fr = 'x0'; else if (story.act.on) { if (story.act.update(dt)) { story.act.roll(); for (const D of [false, true]) R.patch(D ? 'pDEz0' : 'pAEz0', story.act.draw(L.A, D, pr.moving ? +pr.fr.slice(1) + 1 : 0)); } pr.fr = 'z0'; pr.idle = 0; } // en las escenas actúa
+    if (pr.act === 'hurt') pr.fr = 'x0'; else if (story.act.on) { if (story.act.to.fear) { pr.face = 1; story.act.sp = Math.abs(pr.vx) > 4 ? pr.vx : Math.abs(pr.vy); story.act.wp += story.act.sp * dt / 19; } if (story.act.update(dt)) { story.act.roll(); for (const D of [false, true]) R.patch(D ? 'pDEz0' : 'pAEz0', story.act.draw(L.A, D, pr.moving ? +pr.fr.slice(1) + 1 : 0)); } pr.fr = 'z0'; pr.idle = 0; } // en las escenas actúa
     const acc = (pr.vx - ovx) / Math.max(dt, .001); cen.v += (-Math.sin(cen.a) * 46 - cen.v * 1.5 - acc * .05 * Math.cos(cen.a) + (pr.moving ? Math.cos(pr.dist / 48 * 6.283) * 7 : Math.sin(t * 1.4) * .9)) * dt; cen.a += cen.v * dt; if (roll && u > .06) { cen.a = -pr.face * (u - .06) * 9.2; cen.v = 0; } else if (ak && pr.at < ak.t1 + .07) { // mayal: se arma, golpea y sigue un poco por inercia
       const w = clamp(pr.at / ak.t0), k = clamp((pr.at - ak.t0) / (ak.t1 - ak.t0)), f = pr.at < ak.t0 ? lerp(atk.p0, ak.from, w * w * (3 - 2 * w)) : lerp(ak.from, ak.to, 1 - (1 - k) ** 1.7) + Math.max(0, pr.at - ak.t1) * Math.sign(ak.to - ak.from) * 3;
       cen.a = f * pr.face; cen.v = Math.sign(ak.to - ak.from) * pr.face * 4; }
@@ -116,7 +116,9 @@
     for (const c of L.crows) { c.t += dt; if (c.st === 0 && Math.hypot(c.x - pr.x, (c.y - pr.y) * 1.5) < 46 + raise * 60 && c.z < 150) { c.st = 1; c.dir = c.x > pr.x ? 1 : -1; } if (c.st) { c.x += c.dir * 85 * dt; c.z += (46 + Math.sin(c.t * 9) * 12) * dt; if (c.z > 620) { c.st = 0; if (Math.abs(c.hx - pr.x) > R.vw * .7) { c.x = c.hx; c.z = c.hz; } else c.st = 2; } if (c.st === 2) { c.z = 640; if (Math.abs(c.hx - pr.x) > R.vw * .7) { c.st = 0; c.x = c.hx; c.z = c.hz; } } } }
     // cámara
     const [tx, ty] = camTarget(); if (intro < INTRO) { intro += dt; const u = smooth(1.6, INTRO - .4, intro); cam.x = lerp(clamp(SIGIL.x - R.vw / 2, 0, LV.C1 - R.vw), tx, u); cam.y = lerp(LV.H - R.vh - 250, ty, smooth(.6, 5, intro)); card.classList.toggle('on', intro > .8 && intro < INTRO - 1.4); if (intro >= INTRO) help.classList.add('on'); }
-    else { const cs = story.cam ? story.cam.sp : 0; cam.x += (tx - cam.x) * Math.min(1, dt * (cs || 3.4)); cam.y += (ty - cam.y) * Math.min(1, dt * (cs || 2.6)); cam.x = clamp(cam.x, LV.C0, LV.C1 - R.vw); if (pr.dist > 500) help.classList.remove('on'); }
+    else if (story.cam && story.cam.sp < 50 || cam.ease > 0) { // en las escenas arranca y frena con suavidad
+      const w = story.cam ? story.cam.sp * 1.7 : 5; cam.ease = story.cam ? 1.2 : cam.ease - dt; for (let i = 0; i < 2; i++) { const h = dt / 2; cam.vx = (cam.vx || 0) + ((tx - cam.x) * w * w - (cam.vx || 0) * w * 2) * h; cam.vy = (cam.vy || 0) + ((ty - cam.y) * w * w - (cam.vy || 0) * w * 2) * h; cam.x += cam.vx * h; cam.y += cam.vy * h; } }
+    else { cam.vx = cam.vy = 0; const cs = story.cam ? story.cam.sp : 0; cam.x += (tx - cam.x) * Math.min(1, dt * (cs || 3.4)); cam.y += (ty - cam.y) * Math.min(1, dt * (cs || 2.6)); cam.x = clamp(cam.x, LV.C0, LV.C1 - R.vw); if (pr.dist > 500) help.classList.remove('on'); }
   }
 
   function render() {
@@ -136,7 +138,7 @@
     const bt = t % 7.3, blink = bt < .34 ? Math.abs(bt / .17 - 1) : 1;
     const sh = fx.shake > .4 ? fx.shake : 0, sx = clamp(cam.x + Math.sin(t * 71) * sh, LV.C0, LV.C1 - R.vw), sy = cam.y - Math.abs(Math.sin(t * 53)) * sh;
     R.draw({ cam: [sx, sy], sprites: sp, lights, life: lifeB, parts, t, raise, indoor: story.indoor, curse: story.curse, hole: story.hole, blink: story.on && story.moon < 1 ? story.moon - 1 : blink * smooth(.4, 2.2, t) * story.eye, // moon < 1: el demonio aún no ha vuelto a ser la luna
-      priest: [pr.x, pr.y, 0], crt, fade, zoom: story.zoom && (story.zoom[3] ? [story.zoom[0], story.zoom[1], story.zoom[3] - story.zoom[2]] : [story.zoom[0], pr.x + story.zoom[1] * pr.face, pr.y - story.zoom[2]]) });
+      priest: [pr.x, pr.y, 0], crt, fade, zoom: story.zoom });
   }
   function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; R.resize(); if (!G.pause) { update(dt); render(); } requestAnimationFrame(frame); }
   const G = window.GAME = { pr, atk, cen, fx, get L() { return L; }, get story() { return story; }, get raise() { return raise; }, press, toggleVision, keys, cam, pause: false, skip: () => { if (story.on) story.village(); intro = INTRO; card.classList.remove('on'); help.classList.add('on'); t = Math.max(t, 3); [cam.x, cam.y] = camTarget(); }, step: (s, dt = 1 / 60) => { for (let i = 0; i < s / dt; i++) update(dt); render(); } };
