@@ -28,9 +28,9 @@ function doorAt(sp, cx, base, w, h) {
   });
   // marca de sangre: la cruz invertida, con goteo
   const y1 = Math.round(base - h * .8), y2 = Math.round(base - h * .24), yc = Math.round(base - h * .4), a = Math.round(w * .24);
-  for (let y = y1; y < y2; y++) for (let k = -1; k <= 1; k++) if (hash(y >> 1, k, 1) > (k ? .3 : 0)) sp.set(cx + k, y, M.VEIN, 4 - Math.abs(k), 0, 1, .35);
-  for (let x = -a; x <= a; x++) for (let k = 0; k < 3; k++) if (hash(x >> 1, k, 2) > .15) sp.set(cx + x, yc + k, M.VEIN, 4 - k * .6, 0, 1, .32);
-  for (const x of [-a + 1, -2, a - 2]) for (let k = 0; k < 4 + hash(x, 9) * 10; k++) sp.set(cx + x, yc + 3 + k, M.VEIN, 3, 0, 1, .2);
+  for (let y = y1; y < y2; y++) for (let k = -1; k <= 1; k++) if (hash(y >> 1, k, 1) > (k ? .3 : 0)) sp.set(cx + k, y, M.MARK, 4 - Math.abs(k), 0, 1, .35);
+  for (let x = -a; x <= a; x++) for (let k = 0; k < 3; k++) if (hash(x >> 1, k, 2) > .15) sp.set(cx + x, yc + k, M.MARK, 4 - k * .6, 0, 1, .32);
+  for (const x of [-a + 1, -2, a - 2]) for (let k = 0; k < 4 + hash(x, 9) * 10; k++) sp.set(cx + x, yc + 3 + k, M.MARK, 3, 0, 1, .2);
   sp.area(cx - w / 2 - 8, base - 4, cx + w / 2 + 8, base, (x, y) => [M.STONE, y < base - 2 ? 5.4 : 2.4, 0, y < base - 2 ? .3 : .9]);
 }
 const plaster = (x, y, base, seed) => {
@@ -69,7 +69,7 @@ function houseGable(w, wallH, roofH, depth, seed, lean) {
     const p = plaster(x, y, base, seed); p[1] += shade - i / w * 1.4; return p;
   });
   sp.area(cx - hw, 0, cx + hw, base, (x, y) => { const d = y - ef(x); return d >= 0 && d < 7 ? [M.WOOD, d < 2 ? 5.4 : 2.6 - (x - cx) / w, (x - cx) / hw * -.3, .85] : null; });
-  doorAt(sp, cx + Math.round(half * .02), base, 30, 62);
+  doorAt(sp, cx + Math.round(half * .02), base, 34, 76);
   windowAt(sp, cx - 9, base - wallH - 38, 18, 20, rand);
   if (w > 130) { windowAt(sp, Math.round(cx - half * .72), base - 60, 17, 25, rand, false, true); windowAt(sp, Math.round(cx + half * .72 - 17), base - 60, 17, 25, rand, false, true); }
   tendrils(sp, rand, [[cx - half + 4, base], [cx + half - 5, base], [cx - half + 14, base]], 130);
@@ -101,7 +101,7 @@ function houseSide(w, wallH, roofH, seed, lean) {
     const moss = fbm(x / 12, y / 9, seed + 4) > .64;
     return [moss ? M.GRASS : M.ROOF, s + (moss ? .7 : 0), i / w * .3, .55, 0, z];
   });
-  doorAt(sp, Math.round(cx - half * .25), base, 30, 62);
+  doorAt(sp, Math.round(cx - half * .25), base, 34, 76);
   windowAt(sp, Math.round(cx + half * .14), base - 58, 19, 24, rand, false, true); windowAt(sp, Math.round(cx + half * .62), base - 58, 19, 24, rand, false, true); windowAt(sp, Math.round(cx - half * .78), base - 58, 19, 24, rand, false, true);
   tendrils(sp, rand, [[cx + half - 4, base], [cx + half - 16, base], [cx - half + 3, base]], 150);
   sp.warp(y => ((base - y) / H) ** 2 * lean);
@@ -164,7 +164,7 @@ function church() {
     const j = base - y; for (let k = 0; k < 4; k++) { const w = 44 - k * 6, h = 132 - k * 9, kk = h * .5, u = (x - cx) / w, lim = j < kk ? 1 : 1 - ((j - kk) / (h - kk)) ** 1.8; if (Math.abs(u) > lim) return null;
       const w2 = w - 6, h2 = h - 9, u2 = (x - cx) / w2, l2 = j < h2 * .5 ? 1 : j > h2 ? -1 : 1 - ((j - h2 * .5) / (h2 * .5)) ** 1.8;
       if (Math.abs(u2) > l2) return k === 3 ? [M.TAR, 1.5] : [M.STONE, 5.2 - k * 1.1 - u * 1.3 + ((j % 6) < 1 ? -1.2 : 0), -u * .5, .8];
-      if (k === 3) { const i = x - cx; if (Math.abs(i) < 1.2) return [M.VEIN, 7, 0, 1, 1]; if (Math.abs(i) < 3) return [M.VEIN, 5, 0, 1, .6]; // algo arde detrás de la puerta
+      if (k === 3) { const i = x - cx; if (Math.abs(i) < 1.2) return [M.MARK, 7, 0, 1, 1]; if (Math.abs(i) < 3) return [M.MARK, 5, 0, 1, .6]; // algo arde detrás de la puerta
         return [j % 24 < 3 ? M.IRON : M.WOOD, (j % 24 < 3 ? 4 : (Math.abs(i) % 5 < 1 ? 1 : 3)) - Math.abs(i) * .08]; } }
     return null; });
   // santos decapitados en las jambas
@@ -202,21 +202,40 @@ function weepingAngel() {
 
 // Aldeanos convertidos en cirios. La llama va aparte.
 function waxVillager(type, seed) {
-  const sp = new Spr(34, 52, 17, 46), cx = 17, g = 46, r = RNG(seed); let head;
-  sp.area(cx - 12, g - 4, cx + 12, g + 4, (x, y) => { const u = (x - cx) / (10 + hash(x >> 2, seed) * 3), v = (y - g) / 3.4; const d = u * u + v * v; return d < 1 ? [M.WAX, 3.2 - u - v * 1.2, u * .3, .3, 0, 1] : null; }); // charco de cera
+  const sp = new Spr(34, 64, 17, 58), cx = 17, G = 58, g = type ? G - 11 : G, r = RNG(seed); let head;
+  sp.area(cx - 12, G - 4, cx + 12, G + 4, (x, y) => { const u = (x - cx) / (10 + hash(x >> 2, seed) * 3), v = (y - G) / 3.4; const d = u * u + v * v; return d < 1 ? [M.WAX, 3.2 - u - v * 1.2, u * .3, .3, 0, 1] : null; }); // charco de cera
   if (type === 0) { // arrodillado rezando
     sp.ell(cx, g - 5, 9, 6, M.WAX, 2.6); sp.ell(cx + 1, g - 13, 7, 9, M.WAX, 3); sp.ell(cx - 1, g - 24, 5, 5.6, M.WAX, 3.4); sp.limb(cx - 6, g - 15, cx - 3, g - 12, 2.2, 2, M.WAX, 3.8); sp.limb(cx + 6, g - 15, cx - 1, g - 12, 2.2, 2, M.WAX, 3); sp.limb(cx - 2, g - 12, cx - 2, g - 17, 1.7, 1, M.WAX, 4.4); head = 30;
   } else if (type === 1) { // brazos al cielo
-    sp.limb(cx, g - 2, cx, g - 22, 7.5, 5.4, M.WAX, 3); sp.ell(cx, g - 28, 4.4, 5.2, M.WAX, 3.4); sp.limb(cx - 5, g - 22, cx - 11, g - 30, 2.2, 1.8, M.WAX, 3.6); sp.limb(cx - 11, g - 30, cx - 9, g - 39, 1.8, 1, M.WAX, 4); sp.limb(cx + 5, g - 22, cx + 10, g - 31, 2.2, 1.8, M.WAX, 2.6); sp.limb(cx + 10, g - 31, cx + 11, g - 38, 1.8, 1, M.WAX, 3); head = 33;
+    sp.limb(cx, G - 2, cx, g - 22, 8, 5.4, M.WAX, 3); sp.ell(cx, g - 28, 4.4, 5.2, M.WAX, 3.4); sp.limb(cx - 5, g - 22, cx - 11, g - 30, 2.2, 1.8, M.WAX, 3.6); sp.limb(cx - 11, g - 30, cx - 9, g - 39, 1.8, 1, M.WAX, 4); sp.limb(cx + 5, g - 22, cx + 10, g - 31, 2.2, 1.8, M.WAX, 2.6); sp.limb(cx + 10, g - 31, cx + 11, g - 38, 1.8, 1, M.WAX, 3); head = 33;
   } else { // madre con su hijo
-    sp.limb(cx - 1, g - 2, cx - 1, g - 22, 8, 5.4, M.WAX, 3); sp.ell(cx - 1, g - 28, 4.6, 5.2, M.WAX, 3.4); sp.ell(cx + 4, g - 17, 4.6, 4, M.WAX, 3.6); sp.ell(cx + 7, g - 21, 2.8, 2.8, M.WAX, 4.4); sp.limb(cx - 6, g - 21, cx + 2, g - 14, 2.2, 2, M.WAX, 3.8); head = 33;
+    sp.limb(cx - 1, G - 2, cx - 1, g - 22, 8.6, 5.4, M.WAX, 3); sp.ell(cx - 1, g - 28, 4.6, 5.2, M.WAX, 3.4); sp.ell(cx + 4, g - 17, 4.6, 4, M.WAX, 3.6); sp.ell(cx + 7, g - 21, 2.8, 2.8, M.WAX, 4.4); sp.limb(cx - 6, g - 21, cx + 2, g - 14, 2.2, 2, M.WAX, 3.8); head = 33;
   }
   // cara hundida
   const hy = g - head + 6; for (const s of [-2, 1]) { sp.set(cx + s - (type ? 0 : 1), hy, M.TAR, .5); sp.set(cx + s - (type ? 0 : 1), hy + 1, M.TAR, .5); } sp.set(cx - (type ? 0 : 1), hy + 3, M.TAR, .5); sp.set(cx - (type ? 0 : 1), hy + 4, M.TAR, .5);
   // chorreones
   for (let i = 0; i < 15; i++) { let x = cx + Math.round((r() - .5) * 15), y = g - Math.round(8 + r() * 22), L = 3 + r() * 10; for (let j = 0; j < L; j++) if (sp.at(x, y + j)) { sp.add(x, y + j, 1.2); sp.add(x + 1, y + j, -1); } }
-  sp.line(cx - (type ? 0 : 1), g - head - 1, cx - (type ? 0 : 1), g - head, M.TAR, 1); sp.head = head + 1; sp.hx = type ? 0 : -1;
+  sp.line(cx - (type ? 0 : 1), g - head - 1, cx - (type ? 0 : 1), g - head, M.TAR, 1); sp.head = head + 1 + G - g; sp.hx = type ? 0 : -1;
   return sp.outline(1.6);
+}
+// Los mismos aldeanos cuando eran personas
+function villager(type, b) {
+  const sp = new Spr(40, 74, 20, 68), cx = 20, G = 68, g = 57, cloth = (b ? [M.PURP, M.BLUE, M.OLIVE] : [M.BLUE, M.OLIVE, M.CRIM])[type], S = M.SKIN;
+  const FACE = ['...hhhhhhh...', '..hHHHhhhhh..', '.hHHhhhhhhhh.', '.hhhhhhhhhhh.', '.hSSSSSSSSSh.', '.hSbbSSSbbSh.', 'sSSwkSSSkwSst', 'sSSwkSSSkwSst', '.SSSSSrSSSSt.', '.ScSSSrrSScs.', '.sSSmnnnmSst.', '..sSSmmmSst..', '...sssssst...'];
+  const hair = (b ? [M.BROWN, M.HAIR, M.BROWN] : [M.GOLD, M.BROWN, M.HAIR])[type], I = { S: [S, 5], s: [S, 4], t: [S, 2], r: [S, 3], c: [S, 3], m: [S, 1], n: [M.BONE, 7], w: [M.BONE, 7], k: [M.TAR, 1], b: [hair, .8], h: [hair, 2.6], H: [hair, 4.6] };
+  for (const s of [-1, 1]) sp.ell(cx + s * 3.5, G - 2, 3, 2.2, M.WOOD, 1.6);
+  const skirt = type !== 1; for (let y = -30; y <= 7; y++) { const t = (y + 30) / 37, w = 5 + smooth(0, .2, t) * 2 + t * t * (skirt ? 5 : 1); for (let x = Math.ceil(-w); x <= w; x++) { const u = x / w; sp.set(cx + x, g + y, !skirt && y > -10 ? M.WOOD : cloth, 4 - u * 1.5 + Math.sin(u * 7 + 1) * t, u * .8, .6); } }
+  if (skirt) for (let y = -19; y < 3; y++) for (let x = -3; x <= 3; x++) sp.set(cx + x, g + y, M.BONE, 5.4 - x * .25 - (y === -19 ? 1.6 : 0)); // delantal
+  for (let x = -7; x <= 7; x++) if (sp.at(cx + x, g - 20)) { sp.set(cx + x, g - 20, M.WOOD, 4); sp.set(cx + x, g - 19, M.WOOD, 2.4); }
+  const arm = (a, b, c, d, e, f) => { sp.limb(cx + a, g + b, cx + c, g + d, 2.6, 2.5, cloth, 3.6); sp.limb(cx + c, g + d, cx + e, g + f, 2.2, 1.9, S, 4.2); };
+  if (type === 0) { arm(-6, -27, -10, -21, -5, -17); arm(6, -27, 11, -31, 12, -39); } // saluda
+  else if (type === 1) { arm(-6, -27, -12, -32, -13, -41); arm(6, -27, 12, -32, 13, -41); } // celebra
+  else { arm(-6, -27, -9, -20, 1, -17); sp.ell(cx + 4, g - 19, 5.4, 4.4, M.BONE, 4.4); sp.ell(cx + 7, g - 24, 3.6, 3.4, S, 4.4); sp.set(cx + 6, g - 24, M.TAR, 1); sp.set(cx + 8, g - 24, M.TAR, 1); sp.line(cx + 5, g - 27, cx + 9, g - 27, M.BROWN, 3); arm(6, -27, 10, -21, 5, -15); }
+  FACE.forEach((row, j) => [...row].forEach((ch, i) => { const q = I[ch]; if (q) sp.set(cx - 6 + i, g - 43 + j, q[0], q[1], (i - 6) / 8, .7); }));
+  if (type === 0) for (const s of [-1, 1]) for (let j = 0; j < 9; j++) sp.ell(cx + s * 7, g - 36 + j, 1.3, 1, hair, 3 + (j & 1)); // trenzas
+  if (type === 2) sp.ell(cx, g - 44, 3.6, 3, hair, 3.4); // moño
+  if (type === 1) { sp.area(cx - 9, g - 46, cx + 9, g - 40, (x, y) => y > g - 42 || Math.abs(x - cx) < 6 ? [M.WHEAT, 4 - (x - cx) * .12] : null); } // sombrero de paja
+  return sp.outline(1.4);
 }
 function flame(f, big = 1) {
   const sp = new Spr(11, 16, 5, 14), a = f / 6 * 6.283;
@@ -279,11 +298,14 @@ function well() {
   sp.area(0, g - 58, 52, g - 38, (x, y) => { const j = y - g + 57, w = 15 + j * .5, u = (x - cx) / w; if (Math.abs(u) > 1 || j < 0 || j > 17) return null; const r = Math.floor(j / 4); return [M.ROOF, 4 - u * 1.2 + (j % 4 === 3 ? -1.8 : 0) + (hash(Math.floor((x + r * 3) / 6), r, 3) - .5) * 1.6, u * .2, .5]; });
   tendrils(sp, RNG(9), [[cx - 12, g], [cx + 10, g], [cx + 2, g]], 40); return sp.outline(1.8);
 }
-function cart() {
+function cart(alive) {
   const sp = new Spr(66, 46, 33, 40), cx = 33, g = 40;
   sp.limb(50, g - 10, 64, g - 1, 1.3, 1, M.WOOD, 3.4); sp.area(12, g - 24, 52, g - 9, (x, y) => [M.WOOD, 3.6 + ((g - y) % 5 === 0 ? -2 : 0) + (hash(x >> 3, y / 5 | 0, 2) - .5) * 1.6 - (x - cx) * .02]); sp.line(11, g - 25, 53, g - 25, M.WOOD, 5.6);
+  if (alive) for (let i = 0; i < 16; i++) sp.ell(15 + (i % 8) * 5 + (i > 7 ? 2 : 0), g - 27 - (i > 7 ? 4 : 0), 3, 2.8, [M.CRIM, M.FLOWER3, M.OLIVE][i * 5 % 3], 4.2); // antes: fruta
+  else {
   for (let i = 0; i < 7; i++) sp.ell(17 + i * 5, g - 27 - (i % 3) * 2, 4, 3.4, i % 2 ? M.WAX : M.TAR, 3); // manos de cera asomando
   for (const x of [22, 36, 44]) { sp.limb(x, g - 28, x + 2, g - 37, 1.3, 1.1, M.WAX, 4); for (const d of [-1, 1, 3]) sp.line(x + 2, g - 37, x + 1 + d, g - 41, M.WAX, 4.4); }
+  }
   for (const x of [20, 44]) for (let i = 0; i < 80; i++) { const q = i / 80 * 6.283; for (const r of [8, 7]) sp.set(x + Math.cos(q) * r, g - 7 + Math.sin(q) * r, M.WOOD, r === 8 ? 4.4 - Math.sin(q) : 2); if (i % 10 === 0) sp.line(x, g - 7, x + Math.cos(q) * 7, g - 7 + Math.sin(q) * 7, M.WOOD, 3); }
   return sp.outline(1.6);
 }

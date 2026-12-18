@@ -1,109 +1,76 @@
 'use strict';
-// El sacerdote. Dos vistas: E (perfil, se refleja para ir a la izquierda) y S (de frente, en reposo).
-const PRIEST = { W: 46, H: 68, AX: 23, AY: 63, WALK: 8, IDLE: 4,
-  hand: { S: [-13, 28], E: [12, 27] } };
+// El sacerdote es un mismo hombre en dos mundos:
+//  'D' demacrado: el principal. Se está volviendo cera, pero resiste.
+//  'A' el padre bueno: solo aparece en la visión.
+// Vistas: E (perfil, se refleja para ir a la izquierda) y S (de frente, en reposo).
+// El cuerpo viene de priest-art.js; cabeza, velas, pies y animación se hacen aquí.
+const PRIEST = { W: 68, H: 92, AX: 34, AY: 84, WALK: 8, IDLE: 4, speed: { A: 96, D: 84 },
+  hand: { A: { S: [-5, 28], E: [3, 26] }, D: { S: [11, 30], E: [8, 29] } } };
+const ART_AX = { DS: 15, DE: 12, AS: 15, AE: 11 }, HEAD_AT = { DS: [-7, 66], DE: [-5, 65], AS: [-7, 67], AE: [-6, 67] };
 
-function drawPriest(dir, f, walking) {
-  const P = PRIEST, sp = new Spr(P.W, P.H, P.AX, P.AY), cx = P.AX, g = P.AY;
-  const a = f / (walking ? P.WALK : P.IDLE) * Math.PI * 2, sw = walking ? Math.sin(a) : Math.sin(a) * .25;
-  const bob = walking ? -Math.round(Math.abs(Math.cos(a)) * 1.4) : (f === 1 || f === 2 ? 1 : 0);
-  const E = dir === 'E', S = dir === 'S', Y = y => g + y + bob;
+const HEADS = {
+  DS: ['h...hhWWccWWh...', '.hh.hWWcWWcWcW..', '..hhWWzWcWWcWch.', 'hhhhWzhhWcWWcWWc', '.hhWWhhhhWcWWcWh', 'hhhWhhhhsWcWWcWc', '.hhzhhsSSWcWWcWc', 'hhhhhSSbSWcWcWcz', '.hhsSbboSSWcWcWz', '.shhooooSSoWcWcz', '.sSooyyoSsoyWcW.', '..toyyyosSoyWcz.', '..tsooovSSvoWcW.', '..tSvRosSrSsWcz.', '...tSRSSrrSsWc..', '...utSSmmmmsWc..', '....utmSSSSmz...', '.....uttsstt.z..'],
+  DE: ['...hWWWcWWh.....', '.hhWWWWWcWWWch..', 'hhWWcWWWWcWWWWc.', '.hWzWWzhWWWcWWWc', 'hhzhWzhhhhWWcWWc', 'hhhhzhhhhhhWWcWz', '.hhhhhhhhhsSWcWz', 'hhhhhhhhsSSSSWcz', '.hhhssshSSSbboWz', '..hsesshSbooooc.', '..hseeshSooyyoz.', '...sesstSooyyoS.', '...tsstSSvooosSS', '....ttSSSRSvSSS.', '....utSSSRSSSSt.', '.....utSSSSSmm..', '.....uuttSSSSs..', '.......uutttt...'],
+  AS: ['....hhhhhhhh....', '...hhHHHhhhhhh..', '..hhHHHHHhhhhhh.', '.hhHHhhHHhhhhhhd', '.hhHhhhhhHhhhhhd', '.hhhhhhShhhhhhhd', '.hhhhSSSShhShhhd', '.hhsSSSSSSSSShhd', '.hhSbbbSSSbbbshd', '.shSSSSSSSSSSshs', 'ssSSwkkSSSkkwSst', '.sSSwkkSSSkkwSst', '..sSSSSSrSSSSSt.', '..sScSSSrrSScst.', '...sSSSSSSSSSst.', '...tSmSSSSmSst..', '....tsmmmmsst...', '.....ttsssstt...'],
+  AE: ['....hhhhhhhh....', '..hhHHHHhhhhhh..', '.hhHHHHHHhhhhhh.', '.hHHHhhhHHhhhhhh', 'hhHhhhhhhhHhhhhh', 'hhhhhhhhhhhhhShh', 'hhhhhhhhhhhSSSSh', 'hhhhhhhhhsSSSSS.', '.hhhhshhsSSSbbb.', '.dhhsssSSSSSSSS.', '.ddhseesSSSSwkS.', '..dhseesSSSSwkSS', '...dssssSSSSSSSS', '....tssSScSSSSS.', '....tsSSSSSSSr..', '.....tsSSSSSmm..', '.....ttsSSSSS...', '......ttttttt...']
+};
+function headInk(D) {
+  const sk = D ? M.PALE : M.SKIN;
+  return { S: [sk, 5], s: [sk, 4], t: [sk, 2], r: [sk, 3], e: [sk, 3], u: [sk, 1.6], o: [M.NEGRO, .6], v: [M.CAPA, 2.6], R: [M.CRIM, 3], c: D ? [M.BONE, 3] : [M.SKIN, 4], m: D ? [M.NEGRO, 1] : [sk, 1], b: [M.PELO, 1.6],
+    w: [M.BONE, 7], k: [M.TAR, 1], y: [M.GOLD, 7, 1], h: [M.PELO, 2], H: [M.PELO, 4], d: [M.PELO, 1], W: [M.BONE, 5], z: [M.BONE, 1] };
+}
+// llama viva de vela
+function wick(sp, x, y, f, big) {
+  const l = [0, 1, 0, -1][(f + x) & 3], W = big ? [1, 2, 2, 2, 2, 1, 1, 0, 0] : [0, 1, 1, 1, 0, 0]; sp.set(x, y, M.TAR, 1);
+  W.forEach((w, j) => { for (let i = -w; i <= w; i++) sp.set(x + i + (j > W.length - 3 ? l : 0), y - 1 - j, M.GOLD, 7 - Math.abs(i) * 1.3 - j * (big ? .22 : .4), 0, 1, 1); });
+}
+function candle(sp, x, y, h, f) {
+  for (let j = 0; j < h; j++) for (let i = -1; i <= 1; i++) sp.set(x + i, y - j, M.BONE, 5.6 - i * 1.2, i * .4, .9, j > h - 3 ? .2 : 0);
+  sp.set(x - 2, y + 1, M.BONE, 5); sp.set(x - 1, y + 2, M.BONE, 4); sp.set(x + 2, y, M.BONE, 4); wick(sp, x, y - h, f, false);
+}
 
-  // botas
-  const st = walking ? Math.sin(a) : 0;
-  if (E) { sp.ell(cx - 1 + st * 6, g - 2 - Math.max(0, Math.cos(a)) * (walking ? 2 : 0), 3.6, 2.2, M.TAR, 2); sp.ell(cx + 1 - st * 6, g - 2 - Math.max(0, -Math.cos(a)) * (walking ? 2 : 0), 3.6, 2.2, M.TAR, 3); }
-  else { sp.ell(cx - 4, g - 2 - Math.max(0, st) * 2.5, 2.6, 2.4, M.TAR, 3); sp.ell(cx + 4, g - 2 - Math.max(0, -st) * 2.5, 2.6, 2.4, M.TAR, 3); }
+function drawPriest(ver, dir, f, walking) {
+  const P = PRIEST, sp = new Spr(P.W, P.H, P.AX, P.AY), cx = P.AX, g = P.AY, D = ver === 'D', E = dir === 'E', id = ver + dir, art = PRIEST_ART[id], ax = ART_AX[id];
+  const a = f / (walking ? P.WALK : P.IDLE) * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a), br = !walking && (f === 1 || f === 2) ? 1 : 0;
+  const bob = walking ? -Math.round(Math.abs(cs) * (D ? 1.2 : 1.7)) : 0, up = y => y + bob - (y < -27 ? br : 0); // respira: solo sube el torso
+  const MAT = { N: M.NEGRO, C: M.CAPA, B: M.BONE, S: D ? M.PALE : M.SKIN, O: D ? M.OCRE : M.GOLD };
 
-  // sotana
-  const top = -35, hem = -3;
-  for (let y = top; y <= hem; y++) {
-    const t = (y - top) / (hem - top);
-    const w = E ? 4.6 + t * 2.6 + t * t * 2.6 : 5.4 + t * 2.8 + t * t * 3;
-    const c = cx + (E ? -t * t * (walking ? 2.4 : .6) + sw * t * 1.3 : sw * t * t * 1.5);
-    for (let x = Math.ceil(c - w); x <= c + w; x++) {
-      const u = (x - c) / w, col = Math.round(x - c);
-      if (y > hem - 1 - hash(col, 5, 2) * 4.5 - (E && u < -.5 ? -1 : 0) + Math.sin(a + u * 3) * (walking ? 1 : 0)) continue;
-      const fold = Math.sin(u * 6.5 + 1 + sw * t * 1.8);
-      const nx = clamp(u * .8 + Math.cos(u * 6.5 + 1) * .3 * t, -1, 1);
-      let s = 2.5 - u * 1.5 + fold * 1.25 * smooth(.2, .8, t) - t * .3;
-      if (u < -.82) s += 1.3; if (u > .7) s -= 1;
-      let m = M.CASSOCK;
-      if (fold < -.72 && t > .55 && u > -.6) { m = M.CRIM; s = 1.3 + (1 - t) * 1.2; } // forro rojo entre los pliegues
-      sp.set(x, Y(y), m, s, nx, Math.sqrt(1 - nx * nx));
+  // pies (perfil): el demacrado lleva uno descalzo y lo arrastra
+  if (E) {
+    const reach = walking ? (D ? 5 : 7) : 0, foot = (x, lift, far, bare) => { const m = bare ? M.PALE : M.NEGRO, s = (bare ? 4 : 3) - (far ? 1.4 : 0);
+      sp.limb(x, g - 9 - lift, x, g - 3 - lift, 2, 1.8, m, s - .6); sp.ell(x + 2, g - 1.6 - lift, 4.6, 2.4, m, s); if (bare) for (let i = 4; i < 7; i++) sp.set(x + i, g - lift, m, 3 + (i & 1) * 2); };
+    foot(cx - 2 - sn * reach + (walking ? 0 : -2), walking ? Math.max(0, -cs) * 2.4 : 0, true, false);
+    foot(cx + 1 + sn * reach + (walking ? 0 : 2), walking ? Math.max(0, cs) * (D ? .8 : 2.4) : 0, false, D);
+  }
+  // cirio con mango, detrás de la mano
+  if (!D) { const x = cx + (E ? 12 : 13); for (let y = -42; y < -26; y++) for (let i = 0; i < 2; i++) sp.set(x + i, g + up(y), M.WOOD, 5 - i * 1.6);
+    for (let y = -64; y < -41; y++) for (let i = -1; i <= 2; i++) sp.set(x + i, g + up(y), M.BONE, 6 - i * .9 - (y > -44 ? 1 : 0), i * .3, .9); for (const i of [-2, 3]) sp.set(x + i, g + up(-63), M.BONE, 4.6); sp.set(x - 1, g + up(-61), M.BONE, 7); sp.set(x - 2, g + up(-62), M.BONE, 5.4); wick(sp, x, g + up(-65), f, true); }
+
+  // cuerpo: se remuestrea por filas para que la tela se balancee
+  const n = art.length;
+  for (let j = 0; j < n; j++) {
+    const y = -53 + j, t = clamp((y + 38) / 38), row = art[j], w = row.length / 2, sway = (walking ? sn * 1.3 : sn * .35) * t * t, trail = walking && E ? t * t * (.22 + .10 * cs) : 0, kick = walking && E ? t * t * .16 * Math.abs(sn) : 0;
+    let l = w, r = 0; for (let i = 0; i < w; i++) if (row[i * 2] !== '.') { l = Math.min(l, i); r = Math.max(r, i); }
+    for (let X = -20; X < 28; X++) {
+      let q = X - sway; q = q < 0 ? q / (1 + trail) : q / (1 + kick); const i = Math.round(q) + ax; if (i < 0 || i >= w || row[i * 2] === '.') continue;
+      const c = row[i * 2], s = +row[i * 2 + 1], u = clamp((i - (l + r) / 2) / ((r - l) / 2 || 1), -1, 1) * .75;
+      sp.set(cx + X, g + up(y), MAT[c], (c === 'N' && s > 2) || (c === 'B' && !D) ? s + 1 : s, u, Math.sqrt(1 - u * u));
+      if (br && y === -27) sp.set(cx + X, g - 28, MAT[c], s, u, Math.sqrt(1 - u * u));
     }
   }
-  // botonadura
-  if (S) for (let y = -25; y < -6; y += 3) sp.set(cx + Math.round(sw * .6), Y(y), M.CRIM, 4.6);
-  // fajín
-  for (let y = -21; y <= -19; y++) for (let x = -7; x <= 7; x++) { const u = x / 7; if (Math.abs(x) <= (E ? 5 : 6.6)) sp.set(cx + x, Y(y), M.CRIM, 4 - u * 1.4 - (y + 21) * .8, u * .8, .6); }
-  if (!E) { const d = 5; for (let y = -18; y < -8; y++) for (let x = 0; x < 3; x++) sp.set(cx + d + x + Math.round(sw * (y + 18) * .14), Y(y), M.CRIM, 3.8 - x * .8 + (y > -10 ? -1 : 0)); }
-  // estola de hueso con cruces
-  const stole = (bx, y0, y1, w, lag) => {
-    for (let y = y0; y <= y1; y++) { const t = (y - y0) / (y1 - y0), x0 = Math.round(bx + lag * t * t * 2);
-      for (let x = 0; x < w; x++) sp.set(x0 + x, Y(y), y > y1 - 2 ? M.GOLD : M.BONE, (y > y1 - 2 ? 4 : 5.6) - x * .8 - (hash(y >> 1, x, 4) > .75 ? 1 : 0), -.2 + x * .2, .9); }
-    const c = Math.round(bx + lag) + (w >> 1), y = y1 - 6;
-    for (const [i, j] of [[0, 0], [0, -1], [0, 1], [0, 2], [-1, 0], [1, 0]]) sp.set(c + i, Y(y + j), M.CRIM, 3.2);
-  };
-  if (S) { stole(cx - 5, -32, -8, 3, sw); stole(cx + 3, -32, -9, 3, sw); }
-  if (E) stole(cx + 1, -32, -9, 3, sw * .8 - (walking ? 1 : 0));
-  // esclavina (capa corta) con ribete carmesí
-  for (let y = -36; y <= -27; y++) { const t = (y + 36) / 9, w = (E ? 4.2 : 4.8) + t * (E ? 3 : 4.6);
-    for (let x = Math.ceil(-w); x <= w; x++) { const u = x / w, edge = y + Math.abs(u) * 1.6 > -28.4; if (S && Math.abs(x) < 1.2 + t * 1.6) continue;
-      if (y + Math.abs(u) * 1.6 > -26.6) continue;
-      sp.set(cx + x, Y(y), edge ? M.CRIM : M.CASSOCK, edge ? 4 - u * 1.5 : 3.6 - u * 1.9 - t * .6, u * .8, .55); } }
-  // brazos
-  const [hx, hy] = P.hand[dir];
-  if (S) {
-    const k = -1;
-    sp.limb(cx + k * 7, Y(-31), cx + k * 10, Y(-26), 2.6, 2.8, M.CASSOCK, 2.4, 2.6);
-    sp.limb(cx + k * 10, Y(-26), cx + hx - k, Y(-hy), 2.4, 2.7, M.CASSOCK, 2.8, 2.6);
-    sp.set(cx + hx - k * 2, Y(-hy + 3), M.CRIM, 3.5); sp.set(cx + hx - k, Y(-hy + 3), M.CRIM, 3);
-    sp.ell(cx + hx, Y(-hy), 1.8, 1.8, M.SKIN, 4);
-    { // libro contra el pecho
-      sp.limb(cx + 7, Y(-31), cx + 9, Y(-24), 2.6, 2.6, M.CASSOCK, 2, 2.4);
-      sp.area(cx + 2, Y(-28), cx + 8, Y(-20), (x, y) => { const i = x - cx - 2, j = y - Y(-28); return i === 6 ? [M.BONE, 4.5] : j === 8 ? [M.BONE, 3.4] : [M.CRIM, 3.6 - i * .25 - j * .12, -.1, .95]; });
-      sp.line(cx + 4, Y(-27), cx + 4, Y(-22), M.GOLD, 5); sp.line(cx + 3, Y(-25), cx + 5, Y(-25), M.GOLD, 5);
-      sp.limb(cx + 9, Y(-23), cx + 6, Y(-21), 1.7, 1.4, M.SKIN, 3.6);
-    }
-  } else {
-    sp.limb(cx, Y(-31), cx + 5, Y(-27), 2.8, 2.6, M.CASSOCK, 3, 2.6);
-    sp.limb(cx + 5, Y(-27), cx + hx - 1, Y(-hy), 2.5, 2.6, M.CASSOCK, 3.2, 2.6);
-    sp.set(cx + hx - 2, Y(-hy + 3), M.CRIM, 3.4); sp.ell(cx + hx, Y(-hy), 1.8, 1.8, M.SKIN, 4);
-  }
+  // alzacuellos y crucifijo, que a este tamaño se perdían
+  const nk = cx + (E ? (D ? 4 : 3) : 0);
+  for (let j = 0; j < 3; j++) for (let i = -3; i <= 3; i++) { const tab = E ? i > 0 && i < 3 : Math.abs(i) < 2; sp.set(nk + i, g + up(-50 + j), tab ? M.BONE : M.NEGRO, tab ? (D ? 5 : 7) - j * .6 : 1.6); }
+  if (!E) { const y0 = -44; for (const k of [-1, 1]) for (let j = 0; j < 4; j++) sp.set(cx + 1 + k * (3 - j * .7), g + up(y0 - 3 + j), M.IRON, 3.6); for (let j = 0; j < 9; j++) { sp.set(cx + 1, g + up(y0 + j), M.IRON, 7); sp.set(cx + 2, g + up(y0 + j), M.IRON, 4.4); } for (let i = -1; i <= 4; i++) { sp.set(cx + i, g + up(y0 + 2), M.IRON, 7); sp.set(cx + i, g + up(y0 + 3), M.IRON, 4.4); } }
   // cabeza
-  const hdx = E ? 1 : 0;
-  {
-    sp.ell(cx + hdx, Y(-39), 4.6, 5, M.SKIN, 3, 2);
-    if (E) { for (let y = -42; y < -35; y++) sp.line(cx - 4, Y(y), cx - 2 + (y > -39 ? 1 : 0), Y(y), M.HAIR, 2.6); sp.set(cx + 6, Y(-38), M.SKIN, 4.6); sp.set(cx + 6, Y(-37), M.SKIN, 3.6); }
-    // barba de plata, en punta
-    for (let y = -37; y <= -29; y++) { const t = (y + 37) / 8, w = (E ? 3.2 : 4.3) * (1 - t * t * .9), c = cx + (E ? 3 - t : 0) + sw * t * .6;
-      for (let x = Math.ceil(c - w); x <= c + w; x++) { const u = (x - c) / (w || 1); if (!E && y === -36 && Math.abs(x - cx) < 2) { sp.set(x, Y(y), M.SKIN, 1.2); continue; }
-        sp.set(x, Y(y), M.HAIR, 4.8 - u * 1.6 - t * 1.1 - ((x + y) % 3 === 0 ? 1 : 0), u * .7, .7); } }
-    // sombra del ala y ojos que arden
-    for (let y = -43; y <= -40; y++) for (let x = -5; x <= 6; x++) sp.add(cx + x, Y(y), -2.4);
-    if (S) { sp.set(cx - 2, Y(-39), M.GOLD, 6.5, 0, 1, .85); sp.set(cx + 2, Y(-39), M.GOLD, 6.5, 0, 1, .85); } else sp.set(cx + 4, Y(-39), M.GOLD, 6.5, 0, 1, .85);
-  }
-  // teja (saturno) de ala ancha
-  sp.area(cx - 14, Y(-48), cx + 15, Y(-39), (x, y) => {
-    const u = (x - cx - hdx * .5) / (E ? 12 : 13), yy = y - Y(-43.6) - Math.abs(u * u) * -1.3, v = yy / 3.5, d = u * u + v * v;
-    if (d > 1) return null;
-    if (v > .58) return [M.CRIM, 2.1 - u * 1.3, u * .5, .8];
-    const rim = d > .74;
-    return [M.CASSOCK, (rim ? 5.3 : 3.5) - u * 1.5 - (v > 0 ? .4 : 0), u * .3, .35];
-  });
-  sp.ell(cx + hdx * .5, Y(-47), 6.2, 5, M.CASSOCK, 3.2, 3);
-  for (let x = -6; x <= 6; x++) { const u = x / 6.2; sp.set(cx + x + hdx * .5, Y(-45 + (1 - u * u) * 1.3), M.CRIM, 4.2 - u * 1.8); sp.set(cx + x + hdx * .5, Y(-44 + (1 - u * u) * 1.3), M.CRIM, 2.8 - u * 1.4); }
-  sp.outline(1.1);
-  // halo roto: le falta un trozo, y sangra luz
-  const hb = Math.round(Math.sin(a + 1) * (walking ? .6 : .5));
-  for (let i = 0; i < 120; i++) {
-    const q = i / 120 * Math.PI * 2, gap = E ? 5.5 : .35; let dq = Math.abs(q - gap); dq = Math.min(dq, Math.PI * 2 - dq);
-    if (dq < .42 || Math.abs(q - gap - .8) < .07) continue;
-    const X = cx + Math.cos(q) * 10.5, Yy = Y(-56) + hb + Math.sin(q) * 3 + Math.cos(q) * -1;
-    if (Math.sin(q) < -.1 && sp.at(Math.round(X), Math.round(Yy))) continue;
-    sp.set(X, Yy, M.GOLD, Math.sin(q) > 0 ? 6.6 : 4.8, 0, .4, Math.sin(q) > 0 ? .85 : .55);
-  }
-  const gx = E ? 8 : 12; sp.set(cx + gx, Y(-59) - hb, M.GOLD, 6, 0, .4, .8); sp.set(cx + gx + 1, Y(-58) - hb, M.GOLD, 5, 0, .4, .7);
+  const ink = headInk(D), [ox, oy] = HEAD_AT[id], nod = D && f === 2 && !walking ? 1 : 0, y0 = g + up(-oy) + nod, blink = !walking && f === 3, px = new Set();
+  HEADS[id].forEach((row, j) => [...row].forEach((ch, i) => { let q = ink[ch]; if (!q) return; if (blink && 'wk'.includes(ch)) q = [M.SKIN, 2.6]; if (blink && ch === 'y') q = [M.GOLD, 3, .3];
+    const X = cx + ox + i, Y = y0 + j, u = (i - 8) / 10; sp.set(X, Y, q[0], q[1] + (ch === 'h' && (i * 2 + j) % 5 === 0 ? 1 : 0), u, .7, q[2] || 0); px.add(Y * P.W + X); }));
+  // contorno negro alrededor de la cabeza, como el resto del diseño
+  for (const p of px) for (const o of [1, -1, P.W, -P.W]) if (!sp.m[p + o]) sp.set((p + o) % P.W, (p + o) / P.W | 0, M.NEGRO, 0);
+  if (D) { // velas en la cabeza y en el hombro
+    for (const [x, h] of E ? [[5, 4], [9, 7]] : [[5, 4], [9, 7]]) candle(sp, cx + ox + x, y0 + 1, h, f);
+    candle(sp, cx + (E ? -5 : -7), g + up(-51), 4, f + 1); }
   return sp;
 }
 

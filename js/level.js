@@ -37,7 +37,7 @@ function buildGround() {
       let star = false; for (let i = 0; i < 7; i++) { const a = i * 6.2832 * 3 / 7 - 1.5708, b = a + 6.2832 * 3 / 7, x0 = Math.cos(a) * .8, y0 = Math.sin(a) * .8, ex = Math.cos(b) * .8 - x0, ey = Math.sin(b) * .8 - y0, t = clamp(((sx - x0) * ex + (sy - y0) * ey) / (ex * ex + ey * ey)); const ddx = (sx - x0 - ex * t) * SIGIL.rx, ddy = (sy - y0 - ey * t) * SIGIL.ry; if (Math.hypot(ddx, ddy) < .95) star = true; }
       const rk = Math.floor((q + 3.1416) / 6.2832 * 42), rf = ((q + 3.1416) / 6.2832 * 42) % 1, rune = sr > .84 && sr < .95 && hash(Math.floor(rf * 5), Math.floor((sr - .84) / .028), rk) > .52 && rf > .15 && rf < .85;
       if (ring || star || rune) { m = M.SIGIL; s = 4.6 + n2; g.set(x, y, m, s, 0, .1, rune ? .55 : .8, 0); continue; }
-      if (sr < .27) { m = M.TAR; s = 2; }
+      if (sr < .27) { g.set(x, y, M.SIGIL, 0, 0, .1, 0, 0); continue; }
     }
     // agua: charca y charcos
     const pd = pondD(x, Y), pu = puddleD(x, Y);
@@ -70,14 +70,14 @@ function buildLevel() {
   const put = [], lights = [], flames = [], crows = [], watchers = []; const r = RNG(77);
   const P = (name, x, y, o = {}) => { put.push({ s: name, x, y, flip: 0, sway: 0, zo: 0, ...o }); };
   A.houseA = houseGable(150, 88, 98, 40, 11, 12); A.houseB = houseSide(230, 86, 92, 22, -8); A.houseC = houseGable(112, 118, 128, 36, 33, -15); A.houseD = houseGable(168, 92, 104, 42, 44, 9);
-  A.church = church(); A.angel = weepingAngel(); A.gate = gate(); A.well = well(); A.cart = cart(); A.scare = scarecrow(); A.lamp = lampPost(); A.bell = bell(); A.fence = fence(3); A.fence2 = fence(8);
+  A.church = church(); A.angel = weepingAngel(); A.gate = gate(); A.well = well(); A.cart = cart(); A.cartA = cart(true); A.scare = scarecrow(); A.lamp = lampPost(); A.bell = bell(); A.fence = fence(3); A.fence2 = fence(8);
   A.big = tree(7, 222, .85, { thick: 19, face: true, bloom: .55 }); A.hang = tree(21, 196, .8, { thick: 12, bloom: .2 });
   for (let i = 0; i < 4; i++) { A['tree' + i] = tree(50 + i, 140 + i * 20, .62, { thick: 7 + i * .9, bloom: i & 1 ? .8 : .08 }); A['pine' + i] = pine(70 + i, 160 + i * 30); A['rock' + i] = rock(90 + i); A['wheat' + i] = wheat(30 + i); }
   for (let i = 0; i < 10; i++) A['tuft' + i] = tuft(200 + i);
-  for (let i = 0; i < 3; i++) { A['wax' + i] = waxVillager(i, 300 + i); A['grave' + i] = grave(i, 310 + i); A['crow' + i] = crow(i); }
+  for (let i = 0; i < 3; i++) { A['wax' + i] = waxVillager(i, 300 + i); A['vil' + i] = villager(i); A['vilb' + i] = villager(i, true); A['grave' + i] = grave(i, 310 + i); A['crow' + i] = crow(i); }
   for (let i = 0; i < 6; i++) A['flame' + i] = flame(i); A.eyes0 = eyes(0); A.eyes1 = eyes(1);
   A.far0 = farLayer(0); A.far1 = farLayer(1); A.censer = drawCenser(); A.link0 = drawDot(M.GOLD, 5, .15); A.link1 = drawDot(M.GOLD, 2.5, .05);
-  for (const d of ['E', 'S']) { for (let f = 0; f < PRIEST.WALK; f++) A['p' + d + 'w' + f] = drawPriest(d, f, true); for (let f = 0; f < PRIEST.IDLE; f++) A['p' + d + 'i' + f] = drawPriest(d, f, false); }
+  for (const v of ['A', 'D']) for (const d of ['E', 'S']) { for (let f = 0; f < PRIEST.WALK; f++) A['p' + v + d + 'w' + f] = drawPriest(v, d, f, true); for (let f = 0; f < PRIEST.IDLE; f++) A['p' + v + d + 'i' + f] = drawPriest(v, d, f, false); }
 
   const topZ = (n, dx) => { const a = A[n], x = Math.round(a.ax + dx); for (let y = 0; y < a.h; y++) if (a.at(x, y)) return a.ay - y; return 0; };
   const L = (x, y, z, rad, red, i = 1, flick = .25) => lights.push({ x, y, z, r: rad, i, flick, red, ph: r() * 9 });
@@ -88,7 +88,7 @@ function buildLevel() {
   // pueblo
   house('houseA', 530, 150, 150); house('houseB', 775, 230, 120); P('tree0', 655, 363); P('well', 925, 390); stamp(909, 382, 941, 390, 30);
   P('big', 1080, 386); stamp(1064, 378, 1096, 386, 150); A.big.anchors.forEach((a, i) => { if (i % 2 === 0) P('bell', 1080 + a[0] - A.big.ax, 386.2 + (i % 3) * .1, { zo: A.big.ay - a[1] - 40, sway: .9, ph: i, flat: 1 }); });
-  house('houseC', 1300, 112, 180); P('cart', 1416, 392); stamp(1390, 384, 1442, 392, 26); P('tree1', 1490, 366, { flip: 1 });
+  house('houseC', 1300, 112, 180); P('cart', 1416, 392, { alt: 'cartA' }); stamp(1390, 384, 1442, 392, 26); P('tree1', 1490, 366, { flip: 1 });
   // charca: claro abierto al cielo
   for (let i = 0; i < 5; i++) P('rock' + (i % 4), POND.x + [-117, -85, 95, 117, 71][i], [428, 452, 447, 426, 405][i]);
   P('hang', 1822, 372); stamp(1814, 364, 1830, 372, 130);
@@ -109,7 +109,7 @@ function buildLevel() {
   for (const x of [425, 905, 1215, 1870, 2232, 2622, 3225]) { P('lamp', x, 388); stamp(x - 2, 385, x + 2, 388, 80, true); L(x + 9, 396, 62, 118, 1, .95); }
   // procesión de cera hacia la iglesia
   for (const [t, x, y] of [[1, 650, 394], [0, 1005, 398], [2, 1340, 402], [0, 1545, 396], [2, 2055, 396], [0, 2262, 414], [0, 2296, 399], [1, 2345, 391], [0, 2374, 388], [0, 2466, 388], [2, 2496, 391], [0, 2546, 399], [1, 2580, 414], [0, 2240, 438], [0, 2602, 440], [0, 2960, 414]]) {
-    const s = A['wax' + t], flip = x > 2420 ? 1 : 0; P('wax' + t, x, y, { flip }); stamp(x - 6, y - 4, x + 6, y, 26); flames.push({ x: x + (flip ? -s.hx : s.hx), y: y + .2, z: s.head, ph: r() * 6 }); L(x, y + 5, s.head + 8, 52, 1, .62); }
+    const s = A['wax' + t], flip = x > 2420 ? 1 : 0; P('wax' + t, x, y, { flip, alt: (x % 4 < 2 ? 'vil' : 'vilb') + t }); stamp(x - 6, y - 4, x + 6, y, 26); flames.push({ x: x + (flip ? -s.hx : s.hx), y: y + .2, z: s.head, ph: r() * 6 }); L(x, y + 5, s.head + 8, 52, 1, .62); }
   // matojos: bordes y primer plano
   for (let i = 0; i < 880; i++) { const x = r() * LV.W, back = r() < .62, y = back ? 374 + r() * 20 : 462 + r() * 22; if (pondD(x, y) < 1.1 || Math.abs(x - 2420) < 370 && back && r() < .75) continue; P('tuft' + (r() * 10 | 0), x, y, { sway: 2, ph: x * .05, flip: r() < .5 ? 1 : 0 }); }
   for (let i = 0; i < 26; i++) P('tuft' + (i % 10), POND.x + Math.cos(i) * POND.rx * 1.14, POND.y + Math.sin(i) * POND.ry * 1.25, { sway: 2, ph: i });

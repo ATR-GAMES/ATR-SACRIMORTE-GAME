@@ -40,6 +40,17 @@ mat('FAR2',   '0f0a1a 160e22 1f132b 2c1932 40203a', '1c4048 2c5c54 487c60 78a070
 // Solo existen donde hay vida: brotan al paso de la luz.
 const ALIVE_ONLY = [M.FLOWER1, M.FLOWER2, M.FLOWER3, M.LEAF];
 
+mat('PALE',   '241c2c 54424f 8d7672 bda595 dfccb6');
+mat('BROWN',  '120b0f 291918 482f26 6c4936 946b4d');
+mat('PURP',   '180926 35144a 5f277a 8f46a6 c084d0');
+mat('MARK',   '17040e 3c0616 7c0b1f d01c2e ff6a4c', '2a140e 522c18 7a4826 85502a 8e582e'); // sangre: antes no estaba
+mat('BLUE',   '141a38 24386c 3c62a0 6a9ad0 b4dcf0');
+mat('OLIVE',  '1c2412 3a4a20 607632 94a850 d0d888');
+mat('NEGRO',  '050409 14111d 272234 423a55 70688c');
+mat('CAPA',   '10060f 2e1528 552a48 80446c b474a0');
+mat('OCRE',   '24120c 5a3018 94602e c08a48 e6bc78');
+mat('PELO',   '0c080c 1e1518 362629 54403e 7c6258');
+
 // Textura LUT: 8 tonos x 64 materiales x 2 mundos (apilados en vertical).
 function paletteTexture() {
   const out = new Uint8Array(8 * 128 * 4);
