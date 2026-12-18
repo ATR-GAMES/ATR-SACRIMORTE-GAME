@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sacrimorte</title>
+<meta name="claude:search" content="Sacrimorte: escena jugable de un juego de terror oscuro en pixel art de 16 bits con shaders. Un sacerdote recorre de lado un pueblo maldito y su incensario devuelve el color a su paso. Beat 'em up lateral 2D, gótico.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#07050c;overflow:hidden;color:#e8d8c0;font:16px/1.4 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated}
+#load{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#card{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity 1.4s;text-shadow:0 3px 0 #1c040c,0 0 28px #000}
+#card canvas{position:static;display:block;width:min(88vw,900px);height:auto;margin:0 auto;filter:drop-shadow(0 0 22px #000c)}
+#card b{display:block;margin-top:10px;font-size:clamp(20px,2.6vw,32px);line-height:1.1;font-weight:400}
+#card.on{opacity:1}
+#help{position:fixed;left:16px;top:14px;margin:0;opacity:0;transition:opacity .8s;pointer-events:none;text-shadow:0 1px 3px #000,0 0 8px #000}
+#help.on{opacity:.9}
+#raise{display:none;position:fixed;right:18px;bottom:18px;width:84px;height:84px;border-radius:50%;border:2px solid #c88420;background:#1c040ccc;color:#f6c850;font:inherit;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(pointer:coarse){#raise{display:block}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="El sacerdote de Sacrimorte en el pueblo maldito"></canvas>
+<div id="load">La noche cae sobre el pueblo…</div>
+<div id="card"><canvas id="logo" role="img" aria-label="Sacrimorte"></canvas><b>El pueblo maldito</b></div>
+<p id="help">WASD o flechas: andar. Espacio (mantener): alzar el incensario. C: pantalla CRT.</p>
+<button id="raise">Luz</button>
+<script src="js/palette.js"></script>
+<script src="js/paint.js"></script>
+<script src="js/priest.js"></script>
+<script src="js/logo.js"></script>
+<script src="js/props.js"></script>
+<script src="js/level.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
