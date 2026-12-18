@@ -136,7 +136,7 @@
     const bt = t % 7.3, blink = bt < .34 ? Math.abs(bt / .17 - 1) : 1;
     const sh = fx.shake > .4 ? fx.shake : 0, sx = clamp(cam.x + Math.sin(t * 71) * sh, LV.C0, LV.C1 - R.vw), sy = cam.y - Math.abs(Math.sin(t * 53)) * sh;
     R.draw({ cam: [sx, sy], sprites: sp, lights, life: lifeB, parts, t, raise, indoor: story.indoor, curse: story.curse, hole: story.hole, blink: story.on && story.moon < 1 ? story.moon - 1 : blink * smooth(.4, 2.2, t) * story.eye, // moon < 1: el demonio aún no ha vuelto a ser la luna
-      priest: [pr.x, pr.y, 0], crt, fade, zoom: story.zoom && [story.zoom[0], pr.x + story.zoom[1] * pr.face, pr.y - story.zoom[2]] });
+      priest: [pr.x, pr.y, 0], crt, fade, zoom: story.zoom && (story.zoom[3] ? [story.zoom[0], story.zoom[1], story.zoom[3] - story.zoom[2]] : [story.zoom[0], pr.x + story.zoom[1] * pr.face, pr.y - story.zoom[2]]) });
   }
   function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; R.resize(); if (!G.pause) { update(dt); render(); } requestAnimationFrame(frame); }
   const G = window.GAME = { pr, atk, cen, fx, get L() { return L; }, get story() { return story; }, get raise() { return raise; }, press, toggleVision, keys, cam, pause: false, skip: () => { if (story.on) story.village(); intro = INTRO; card.classList.remove('on'); help.classList.add('on'); t = Math.max(t, 3); [cam.x, cam.y] = camTarget(); }, step: (s, dt = 1 / 60) => { for (let i = 0; i < s / dt; i++) update(dt); render(); } };
