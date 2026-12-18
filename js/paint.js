@@ -69,6 +69,12 @@ class Spr {
     for (let i = 0; i < add.length; i += 2) this.s[add[i]] -= add[i + 1];
     return this;
   }
+  // Copia sin los márgenes vacíos, con el mismo punto de apoyo
+  trim() {
+    let l = this.w, r = -1, t = this.h, b = -1; for (let y = 0, i = 0; y < this.h; y++) for (let x = 0; x < this.w; x++, i++) if (this.m[i]) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; b = y; }
+    if (r < 0 || (r - l + 1) * (b - t + 1) > this.w * this.h * .9) return this;
+    const q = new Spr(r - l + 1, b - t + 1, this.ax - l, this.ay - t); for (let y = 0; y < q.h; y++) for (const k of ['m', 's', 'nx', 'ny', 'e', 'z']) { const o = (y + t) * this.w + l; q[k].set(this[k].subarray(o, o + q.w), y * q.w); } return q;
+  }
   // Deforma por filas: nada en este pueblo está recto.
   warp(fn) {
     for (let y = 0; y < this.h; y++) {

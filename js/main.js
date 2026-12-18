@@ -31,7 +31,7 @@
   for (const b of document.querySelectorAll('#pad button')) { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); skip(); if (a === 'vision') toggleVision(); else if (a === 'guard') { b.setPointerCapture(e.pointerId); keys.add('KeyK'); } else { press(a); if (a === 'atk') { b.setPointerCapture(e.pointerId); keys.add('KeyL'); } } }); if (a === 'atk') for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => keys.delete('KeyL')); if (a === 'guard') for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => keys.delete('KeyK')); }
 
   function emit(x, y, z, o) { if (parts.length < 850) parts.push({ x, y, z, vx: 0, vy: 0, vz: 0, s: 1, life: 1, max: 1, ...o }); }
-  function camTarget() { const x = clamp(pr.x + pr.face * 26 + pr.vx * .16 - R.vw / 2, LV.C0, LV.C1 - R.vw), k = (pr.y - LV.Y0) / (LV.Y1 - LV.Y0); const c = smooth(420, 190, Math.abs(pr.x - SIGIL.x)); const y = LV.H - R.vh - (1 - k) * (46 + c * 26), q = story.cam; return q ? [clamp(q.x - R.vw / 2, LV.C0, LV.C1 - R.vw), LV.H - R.vh - 26 - q.up] : [x, y]; }
+  function camTarget() { const x = clamp(pr.x + pr.face * 26 + pr.vx * .16 - R.vw / 2, LV.C0, LV.C1 - R.vw), k = (pr.y - LV.Y0) / (LV.Y1 - LV.Y0); const c = smooth(420, 190, Math.abs(pr.x - SIGIL.x)); const y = LV.H - R.vh - (1 - k) * (46 + c * 26), q = story.cam; return q ? [clamp(q.x - R.vw / 2, LV.C0, LV.C1 - R.vw), Math.max(LV.H - R.vh - 26 - q.up, 372 - BAY_H + 22)] : [x, y]; }
 
   function update(dt) {
     if (fx.stop > 0) { fx.stop -= dt; dt *= .06; } // el golpe pesa: un instante congelado
@@ -39,6 +39,7 @@
     // movimiento
     let ix = 0, iy = 0, far = false; if (ctl()) { for (const k in MOVE) if (keys.has(k)) { ix += MOVE[k][0]; iy += MOVE[k][1]; }
       if (drag) { const s = R.scale / (devicePixelRatio || 1), b = cv.getBoundingClientRect(), dx = (drag[0] - b.left) / s + cam.x - pr.x, dy = (drag[1] - b.top) / s + cam.y - pr.y + 12; far = Math.hypot(dx, dy) > 120; if (Math.hypot(dx, dy) > 10) { ix = clamp(dx / 14, -1, 1); iy = clamp(dy / 14, -1, 1); } } }
+    { const a = story.lock && story.steer(); if (a) [ix, iy] = a; }
     const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
     const ovx = pr.vx, want = t - pr.bufT < (pr.act === 'atk' ? .3 : .16) ? pr.buf : null, busy = pr.act === 'roll'; pr.at += dt; pr.cool -= dt; pr.land += dt;
     // saltar y rodar
@@ -106,7 +107,7 @@
     if (raise < .2 && Math.random() < dt * (pr.moving ? 5 : 2)) emit(pr.x - pr.face * (3 + Math.random() * 8), pr.y + .5, pr.z + (roll ? 4 : 14) + Math.random() * (roll ? 16 : 30), { vz: -30, life: 1.2, c0: [.55, .50, .40, .05] }); // gotea cera
     if (roll || pr.air && pr.vz > 0) for (let i = 0; i < 2; i++) if (Math.random() < dt * 70) emit(cen.x, cen.y, cen.z, { vx: (Math.random() - .5) * 14, vz: 6 + Math.random() * 12, life: .5 + Math.random() * .4, c0: [1, .7, .22, .9] }); // estela de brasas
     if (pr.guard === 1 && raise > .3 && Math.random() < dt * 26) emit(pr.x + pr.face * (20 + Math.random() * 8), pr.y + .4, 8 + Math.random() * 52, { vx: pr.face * 8, vz: 10, life: .7, c0: [1, .8, .3, .9] });
-    if (Math.random() < dt * (16 + raise * 60)) emit(cen.x + (Math.random() - .5) * 4, cen.y, cen.z + 4, { vx: (Math.random() - .5) * 6, vz: 12 + Math.random() * 9, life: 1.8, s: Math.random() < .3 ? 2 : 1, c0: [.34, .24, .12, .1], wob: 1 });
+    if (pr.fr[0] !== 'm' && Math.random() < dt * (16 + raise * 60)) emit(cen.x + (Math.random() - .5) * 4, cen.y, cen.z + 4, { vx: (Math.random() - .5) * 6, vz: 12 + Math.random() * 9, life: 1.8, s: Math.random() < .3 ? 2 : 1, c0: [.34, .24, .12, .1], wob: 1 });
     if (Math.random() < dt * 12) { const x = cam.x + Math.random() * R.vw, y = LV.Y0 + Math.random() * 90; if (lifeAt(x, y) > .4) emit(x, y, 2, { vz: 5 + Math.random() * 8, life: 3, c0: [.95, .75, .25, .8], wob: 2 }); }
     if (Math.random() < dt * 24 * (1 - raise)) emit(cam.x + Math.random() * (R.vw + 90), LV.Y0 + Math.random() * 90, R.vh * (.4 + Math.random() * .7), { vx: -9 - Math.random() * 9, vz: -9 - Math.random() * 9, life: 11, c0: Math.random() < .14 ? [.8, .2, .1, .6] : [.17, .15, .20, 0], wob: 3, ash: 1 });
     if (Math.abs(cam.x + R.vw / 2 - SIGIL.x) < 420 && Math.random() < dt * 26 * (1 - raise)) { const a = Math.random() * 6.283; emit(SIGIL.x + Math.cos(a) * SIGIL.rx, SIGIL.y + Math.sin(a) * SIGIL.ry, 1, { vz: 14 + Math.random() * 26, life: 2.2, c0: [.95, .18, .10, .7], wob: 1.5 }); }
@@ -126,8 +127,8 @@
     for (const c of L.crows) sp.push({ s: c.st ? 'crow' + (1 + ((c.t * 9 | 0) & 1)) : 'crow0', x: c.x, y: c.y, zo: c.z, flip: c.dir < 0 });
     for (const w of L.watchers) if (Math.abs(w.x - pr.x) > 85 + raise * 90 && (t * .22 + w.ph) % 3 > .9) sp.push({ s: (t * .9 + w.ph) % 5 < .13 ? 'eyes1' : 'eyes0', x: w.x, y: w.y, zo: w.z });
     if (pr.z > 1) sp.push({ s: 'shadow' + Math.min(2, pr.z / 16 | 0), x: pr.x, y: pr.y - .2 }); const f = pr.fr, flip = pr.dir === 'E' && pr.face < 0;
-    for (const [v, m] of [['D', k], ['A', k < 1 ? -k : 0]]) if (v === 'D' ? k < 1 : k > 0) sp.push({ s: 'p' + v + pr.dir + f, x: pr.x, y: pr.y, zo: pr.z, flip, mix: m }); { const n = Math.max(6, cen.L * .5 | 0), e = 1 - 3 / cen.L; for (let i = 1; i <= n; i++) { const q = i / (n + 1) * e; sp.push({ s: 'link' + (i & 1), x: lerp(pr.hx, cen.x, q), y: lerp(pr.hy, cen.y, q), zo: lerp(pr.hz, cen.z, q) }); } }
-    for (const d of L.dummies) sp.push({ s: 'dummy' + (d.hp > 6 ? 0 : d.hp > 3 ? 1 : d.hp > 0 ? 2 : 3), x: d.x, y: d.y, bend: d.b }); sp.push({ s: 'censer', x: cen.x, y: cen.y + .1, zo: cen.z - 4 });
+    for (const [v, m] of [['D', k], ['A', k < 1 ? -k : 0]]) if (v === 'D' ? k < 1 : k > 0) sp.push({ s: 'p' + v + pr.dir + f, x: pr.x, y: pr.y, zo: pr.z, flip, mix: m }); const mass = f[0] === 'm'; if (!mass) { const n = Math.max(6, cen.L * .5 | 0), e = 1 - 3 / cen.L; for (let i = 1; i <= n; i++) { const q = i / (n + 1) * e; sp.push({ s: 'link' + (i & 1), x: lerp(pr.hx, cen.x, q), y: lerp(pr.hy, cen.y, q), zo: lerp(pr.hz, cen.z, q) }); } }
+    for (const d of L.dummies) sp.push({ s: 'dummy' + (d.hp > 6 ? 0 : d.hp > 3 ? 1 : d.hp > 0 ? 2 : 3), x: d.x, y: d.y, bend: d.b }); if (!mass) sp.push({ s: 'censer', x: cen.x, y: cen.y + .1, zo: cen.z - 4 });
     sp.sort((a, b) => a.y - b.y);
     const fl = .95 + .05 * Math.sin(t * 13) * Math.sin(t * 7.3), lights = [{ x: cen.x, y: cen.y + 3, z: cen.z + 5, r: (140 + raise * 60 + fx.glow * 46) * fl, c: GOLD.map(v => v * (1 - raise * .45) * (1 + fx.glow * .45)) }], c0 = cam.x + R.vw / 2;
     story.lights(lights); const fk = story.flickerOn() ? .35 + .65 * Math.abs(Math.sin(t * 23) * Math.sin(t * 9.1)) : 1;

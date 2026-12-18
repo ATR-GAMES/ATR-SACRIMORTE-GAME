@@ -2,7 +2,7 @@
 // ---------- Nivel 1: el pueblo. Scroll lateral con franja de suelo (tipo beat 'em up) ----------
 const LV = { W: CAT.x1, VW: 3900, H: 480, GY: 330, HORIZON: 366, Y0: 382, Y1: 466, X0: 40, X1: 3855, C0: 0, C1: 3900 };
 // Zona activa: límites del paso y de la cámara
-const ZONES = { pueblo: { Y0: 382, X0: 40, X1: 3855, C0: 0, C1: 3900 }, catedral: { Y0: 394, X0: CAT.x0 + 26, X1: CAT.x1 - 26, C0: CAT.x0, C1: CAT.x1 } };
+const ZONES = { pueblo: { Y0: 382, Y1: 466, X0: 40, X1: 3855, C0: 0, C1: 3900 }, catedral: { Y0: 402, Y1: 450, X0: CAT.x0 + 26, X1: CAT.x1 - 26, C0: CAT.x0, C1: CAT.x1 } };
 const POND = { x: 1650, y: 433, rx: 112, ry: 27 }, SIGIL = { x: 2420, y: 425, rx: 160, ry: 38 };
 const solid = new Uint8Array((LV.W >> 1) * (LV.H >> 1)), occl = new Uint8Array(solid.length);
 
@@ -125,7 +125,7 @@ function buildLevel() {
   for (let i = 0; i < 4; i++) A['dummy' + i] = waxDummy(i); const dummies = [[432, 428], [2790, 432]].map(([x, y]) => { stamp(x - 5, y - 4, x + 5, y, 60); L(x, y + 6, 36, 56, 1, .5); return { x, y, hp: 10, b: 0, v: 0, t: 0 }; });
   // prólogo
   const cat = buildCathedral(A, P, put, stamp, (x, y, z, rad, red, i, fl) => L(x, y, z, rad, red, i, fl), flames);
-  for (let k = 0; k < 3; k++) for (let b = 0; b < 2; b++) for (const [an, n] of Object.entries(FOLK)) for (let f = 0; f < n; f++) A['f' + k + b + an + f] = drawFolk(k, b, !'ps'.includes(an), an, f);
+  for (let k = 0; k < 3; k++) for (let b = 0; b < 2; b++) for (const [an, n] of Object.entries(FOLK)) for (let f = 0; f < n; f++) A['f' + k + b + an + f] = drawFolk(k, b, !'pqs'.includes(an), an, f);
   for (let i = 0; i < 7; i++) A['demon' + i] = drawDemon(i);
   return { A, put, cat, dummies, lights, flames, crows, watchers, ground: buildGround() };
 }

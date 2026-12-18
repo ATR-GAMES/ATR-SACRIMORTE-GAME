@@ -66,7 +66,7 @@ function priestPose(D, an, f) {
     s: [[-4, 72, -2, -6], [13, 58, 0, 7], [21, 24, 11, 14], [21, 21, 13, 15], [13, 25, 6, 7]], u: [[8, 54, 1, 3], [18, 38, 3, 7], [6, 22, 4, 8], [-8, 34, 2, 3]], v: [[-7, 19, 13, 12], [13, 17, 12, 14], [21, 32, 7, 11], [14, 46, 2, 4]] }[an];
   if (hit) { const [x, z, cr, lean] = hit[f], go = an !== 'h' && f > 0; Object.assign(p, { fist: [x, z], cr, lean, trail: go ? .42 : .14, kick: go ? .18 : .06, rip: go ? 1.2 : .4, wind: go ? 1.2 : 0, hem: go ? 2 : 0, hy: lean > 8 ? 1 : 0, sway: an === 'h' ? sn : 0 });
     p.legs = an === 'u' ? [leg(6, 8), leg(-5, 6, 4)] : go ? [leg(an === 's' ? 10 : 8), leg(-9, 0, 4)] : [leg(5), leg(-6, 0, an === 'h' ? 0 : 2)]; }
-  if (an === 'm') { const k = [[13, 58], [14, 60], [13, 62], [13, 60]][f]; p.fist = k; p.cr = f === 2 ? -1 : 0; p.hy = f === 0 ? 1 : 0; p.blink = f === 3; } // bendice
+  if (an === 'm') { p.pray = [[16, 43, 19, 57], [16, 44, 20, 59], [17, 45, 20, 60], [16, 44, 20, 59]][f]; p.cr = f === 2 ? -1 : 0; p.hy = f === 0 ? 1 : 0; p.blink = f === 3; } // celebra: una mano sobre el libro y la otra alzada
   if (an === 'x') Object.assign(p, { cr: 4, lean: -8, hx: -3, hy: 1, trail: .1, kick: .3, rip: 1, hem: 2, wind: -1.2, legs: [leg(8, 2), leg(-6)] }); // herido
   if (an === 'k') Object.assign(p, { cr: 15 + f, lean: 10, hy: 3 + f, trail: .3, kick: .22, legs: [leg(9), leg(-10, 0, 4)] }); // de rodillas
   if (an[0] === 'g') { p.guard = an === 'gt' ? .5 : 1; p.cr += an === 'gt' ? 3 : 5; p.lean = an === 'gt' ? 1 : 3; p.hy = 1; p.arm = 0; if (an !== 'gw') { p.legs = [leg(5), leg(-6)]; p.trail = .12; p.kick = .08; if (an === 'g') { p.cr += f === 1 || f === 2 ? 0 : 1; p.sway = sn * .4; } } }
@@ -86,6 +86,7 @@ function drawPriest(ver, dir, an, f) {
     sp.limb(X - 1 - l.pitch * .2, Y - 2 - l.pitch, X + 4, Y - 1.6, 2.3, 1.9, m, s); if (bare) for (let i = 3; i < 6; i++) sp.set(X + i, Y, m, 3 + (i & 1) * 2);
   }
 
+  if (p.pray) swingArm(sp, D, cx + 5, g + up(-43), cx + p.pray[2], g - p.pray[3], true); // brazo lejano, detrás del cuerpo
   // cuerpo: cada fila se remuestrea para agacharse, inclinarse y que la tela vuele
   const B0 = E ? -4 : 0, yc = -28 + p.cr, yb = B0 - p.hem, armR = { DE: [18, 24], AE: [11, 17] }[id], armI = D ? 18 : 19;
   for (let Y = -53 + p.cr; Y <= yb; Y++) {
@@ -94,7 +95,7 @@ function drawPriest(ver, dir, an, f) {
     let l = w, r = 0; for (let i = 0; i < w; i++) if (row[i * 2] !== '.') { l = Math.min(l, i); r = Math.max(r, i); }
     for (let X = -34; X < 34; X++) {
       let q = X - lx - sway; q = q < 0 ? q / (1 + trail) : q / (1 + kick); let i = Math.round(q) + ax; if (arm && i >= armI - 1) i = i - arm >= armI ? i - arm : Math.min(i, armI - 1); if (i < 0 || i >= w || row[i * 2] === '.') continue;
-      let c = row[i * 2], s = +row[i * 2 + 1]; if (p.fist) { if (D && j >= 19 && j <= 25 && i >= 18) continue; if (!D && c === 'S' && i < 18) { c = 'N'; s = 2; } } // el brazo del incensario se dibuja aparte
+      let c = row[i * 2], s = +row[i * 2 + 1]; if (p.fist || p.pray) { if (D && j >= 19 && j <= 25 && i >= 18) continue; if (!D && c === 'S' && i < 18) { c = 'N'; s = 2; } } // el brazo del incensario se dibuja aparte
       const u = clamp((i - (l + r) / 2) / ((r - l) / 2 || 1), -1, 1) * .75;
       sp.set(cx + X, g + Y, MAT[c], (c === 'N' && s > 2) || (c === 'B' && !D) ? s + 1 : s, u, Math.sqrt(1 - u * u));
     }
@@ -115,17 +116,18 @@ function drawPriest(ver, dir, an, f) {
     candle(sp, cx + tx(-51) + (E ? -5 : -7), g + up(-51), 4, f + 1, p.wind); }
   if (p.fist && p.fist[1] <= 46) swingArm(sp, D, cx + tx(-42) + 2, g + up(-42), cx + p.fist[0], g - p.fist[1]);
   if (!D && p.guard) swingArm(sp, D, cx + tx(-42) + 2, g + up(-42), cx + Math.round(lerp(11, 20, p.guard)), g + up(-46));
+  if (p.pray) swingArm(sp, D, cx - 1, g + up(-42), cx + p.pray[0], g - p.pray[1], true);
   if (p.guard) (D ? waxShield : lightShield)(sp, cx + tx(-34), g + up(0), p.guard, f);
   const h = P.hand[ver][dir]; sp.hand = [h[0] + tx(-h[1]) + (D ? p.arm : 0), h[1] - p.cr]; if (p.fist) sp.hand = p.fist;
   return sp;
 }
 
 // Brazo que lanza el incensario: manga, antebrazo (vendado en el demacrado) y puño
-function swingArm(sp, D, x0, y0, x1, y1) {
+function swingArm(sp, D, x0, y0, x1, y1, calm) { // calm: manga de misa, con puño blanco en vez de codera
   const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, b = Math.max(0, 22 - l) * .35 + 1.5, ex = x0 + dx * .5 - dy / l * -b * .6, ey = y0 + dy * .5 + b, sl = D ? M.CAPA : M.NEGRO;
   sp.limb(x0, y0, ex, ey, 5, 4.4, M.NEGRO, 0, 0); sp.limb(ex, ey, x1, y1, 4.2, 3.6, M.NEGRO, 0, 0); sp.ell(x1, y1, 3.9, 3.9, M.NEGRO, 0, 0);
   sp.limb(ex, ey, x1, y1, 2.6, 2.3, D ? M.BONE : M.NEGRO, D ? 3 : 2.4); if (D) for (let i = 1; i < 6; i++) { const q = i / 6; sp.set(lerp(ex, x1, q), lerp(ey, y1, q) + 1, M.BONE, 1.4); }
-  sp.limb(x0, y0, ex, ey, 4, 3.4, sl, D ? 2.8 : 2.4); if (!D) sp.ell(ex, ey, 3, 3, M.GOLD, 3.4); sp.ell(x1, y1, 2.9, 2.9, D ? M.PALE : M.SKIN, 3.6);
+  sp.limb(x0, y0, ex, ey, 4, 3.4, sl, D ? 2.8 : 2.4); if (calm) sp.limb(lerp(ex, x1, .62), lerp(ey, y1, .62), lerp(ex, x1, .8), lerp(ey, y1, .8), 2.9, 2.9, M.BONE, 5.4); else if (!D) sp.ell(ex, ey, 3, 3, M.GOLD, 3.4); sp.ell(x1, y1, 2.9, 2.9, D ? M.PALE : M.SKIN, 3.6);
 }
 
 // Guardia del demacrado: el brazo de cera se hincha en una mano enorme que hace de escudo

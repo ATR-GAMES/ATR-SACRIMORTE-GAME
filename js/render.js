@@ -90,7 +90,7 @@ void main(){ vec2 s=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y); ivec2 f=ivec2(g
  if(uIn>.5){ // rayos que entran por las vidrieras y por el boquete
   float hz=wpos.y-${CAT.x0 ? 372 : 0}.; float up=clamp(1.+hz/330.,0.,1.); float bx=mod(wpos.x-hz*.5-${CAT.x0}.+20.,${CAT.bay}.); float beam=smoothstep(70.,84.,bx)*smoothstep(176.,160.,bx)*(.75+.25*sin(bx*.5))*smoothstep(1.25,.5,up)*smoothstep(-300.,-150.,hz)*(.8+.2*vn(vec2(wpos.x*.03-uT*.1,wpos.y*.03)));
   col+=mix(vec3(.32,.03,.06),vec3(.55,.42,.20),uRaise)*floor(beam*mix(.35,.75,uRaise)*6.+b)/6.*.55;
-  float hb=abs(wpos.x-uHole.x-(wpos.y+60.)*.06)/(62.+max(0.,wpos.y+60.)*.10); col+=uHole.z*mix(vec3(.75,.08,.07),vec3(.7,.62,.5),uRaise)*floor(smoothstep(1.,.55,hb)*(.75+.25*vn(vec2(wpos.x*.05,wpos.y*.02+uT*.3)))*6.+b)/6.*mix(.36,.2,uRaise); }
+  float hb=abs(wpos.x-uHole.x-(wpos.y+133.)*.06)/(62.+max(0.,wpos.y+133.)*.10); col+=uHole.z*smoothstep(-185.,-110.,wpos.y)*mix(vec3(.75,.08,.07),vec3(.7,.62,.5),uRaise)*floor(smoothstep(1.,.55,hb)*(.75+.25*vn(vec2(wpos.x*.05,wpos.y*.02+uT*.3)))*6.+b)/6.*mix(.36,.2,uRaise); }
  if(uCurse.w>0.){ // el conjuro: una nube negra con venas rojas que se traga la nave
   vec2 q=wpos-uCurse.xy; float an=atan(q.y,q.x),d=length(q*vec2(1.,1.15)); vec2 st=q*.021+vec2(sin(d*.02-uT*1.6),cos(d*.017+uT*1.3))*.55; float n=fbm(st-uT*.25),n2=fbm(q*.05+vec2(uT*.9,-uT*.6)+n*2.);
   float k=clamp((uCurse.z-d)/70.+(n-.5)*2.4,0.,1.)*uCurse.w; k*=.55+.45*n; float ed=smoothstep(95.,0.,abs(uCurse.z-d+(n-.5)*120.)); float ve=smoothstep(.045,.0,abs(n2-.5))*k;
@@ -120,8 +120,8 @@ class Renderer {
     this.pS = prog(VS_SPR, FS_SPR); this.pG = prog(VS_FULL, FS_GROUND); this.pL = prog(VS_FULL, FS_LIGHT); this.pB = prog(VS_FULL, FS_BLUR); this.pP = prog(VS_PT, FS_PT); this.pO = prog(VS_FULL, FS_OUT);
     // atlas
     const S = 4096, SH = 2048, A = new Uint8Array(S * SH * 4), B = new Uint8Array(S * SH * 4); let x = 0, y = 0, row = 0; this.at = {};
-    for (const [n, s] of Object.entries(level.A).sort((a, b) => b[1].h - a[1].h)) { if (x + s.w + 1 > S) { x = 0; y += row + 1; row = 0; } if (y + s.h > SH) console.error('atlas lleno: ' + n + ' ' + y); if (y + s.h > SH) throw new Error('atlas lleno: ' + n); s.bake(A, B, S, x, y); this.at[n] = { x, y, w: s.w, h: s.h, ax: s.ax, ay: s.ay }; x += s.w + 1; row = Math.max(row, s.h); }
-    this.tA = this.tex(S, SH, gl.RGBA8, gl.RGBA, A); this.tN = this.tex(S, SH, gl.RGBA8, gl.RGBA, B);
+    for (const [n, s] of Object.entries(level.A).map(([n, s]) => [n, s.trim()]).sort((a, b) => b[1].h - a[1].h)) { if (x + s.w + 1 > S) { x = 0; y += row + 1; row = 0; } if (y + s.h > SH) console.error('atlas lleno: ' + n + ' ' + y); if (y + s.h > SH) throw new Error('atlas lleno: ' + n); s.bake(A, B, S, x, y); this.at[n] = { x, y, w: s.w, h: s.h, ax: s.ax, ay: s.ay }; x += s.w + 1; row = Math.max(row, s.h); }
+    this.used = (y + row) / SH; this.tA = this.tex(S, SH, gl.RGBA8, gl.RGBA, A); this.tN = this.tex(S, SH, gl.RGBA8, gl.RGBA, B);
     const g = level.ground, gA = new Uint8Array(g.w * g.h * 4), gB = new Uint8Array(g.w * g.h * 4); g.bake(gA, gB, g.w, 0, 0); this.gA = this.tex(g.w, g.h, gl.RGBA8, gl.RGBA, gA); this.gN = this.tex(g.w, g.h, gl.RGBA8, gl.RGBA, gB);
     this.tPal = this.tex(8, 128, gl.RGBA8, gl.RGBA, paletteTexture()); this.tOcc = this.tex(LV.W >> 1, LV.H >> 1, gl.R8, gl.RED, occl);
     this.LW = LV.W >> 3; this.LH = LV.H >> 3; this.tLife = this.tex(this.LW, this.LH, gl.R8, gl.RED, null, gl.LINEAR);
