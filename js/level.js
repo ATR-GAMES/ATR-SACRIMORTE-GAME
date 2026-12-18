@@ -1,6 +1,8 @@
 'use strict';
 // ---------- Nivel 1: el pueblo. Scroll lateral con franja de suelo (tipo beat 'em up) ----------
-const LV = { W: 3900, H: 480, GY: 330, HORIZON: 366, Y0: 382, Y1: 466, X0: 40, X1: 3855 };
+const LV = { W: CAT.x1, VW: 3900, H: 480, GY: 330, HORIZON: 366, Y0: 382, Y1: 466, X0: 40, X1: 3855, C0: 0, C1: 3900 };
+// Zona activa: límites del paso y de la cámara
+const ZONES = { pueblo: { Y0: 382, X0: 40, X1: 3855, C0: 0, C1: 3900 }, catedral: { Y0: 394, X0: CAT.x0 + 26, X1: CAT.x1 - 26, C0: CAT.x0, C1: CAT.x1 } };
 const POND = { x: 1650, y: 433, rx: 112, ry: 27 }, SIGIL = { x: 2420, y: 425, rx: 160, ry: 38 };
 const solid = new Uint8Array((LV.W >> 1) * (LV.H >> 1)), occl = new Uint8Array(solid.length);
 
@@ -15,6 +17,7 @@ const puddleD = (x, y) => { let d = 9; for (const [a, b, c, e] of PUDDLES) if (M
 function buildGround() {
   const W = LV.W, H = LV.H - LV.GY, g = new Spr(W, H, 0, H), r = RNG(12);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x >= LV.VW) { const c = x >= CAT.x0 && catFloor(x, y + LV.GY); if (c) g.set(x, y, c[0], c[1], c[2] || 0, c[3] || 0, c[4] || 0, 0); continue; }
     const Y = y + LV.GY, edge = LV.HORIZON - 12 + Math.sin(x / 70) * 5 + vnoise(x / 22, 1) * 8; if (Y < edge) continue;
     const n = fbm(x / 46, y / 17, 2), n2 = vnoise(x / 7, y / 3, 9);
     // hierba muerta de base
@@ -46,10 +49,10 @@ function buildGround() {
     g.set(x, y, m, s, nx, ny, 0, 0);
   }
   // briznas y guijarros
-  for (let i = 0; i < 21000; i++) { const x = r() * W | 0, y = r() * H | 0; if (g.at(x, y) !== M.GRASS) continue; const s = g.s[y * W + x], h = 2 + r() * 3; for (let j = 0; j < h; j++) if (g.at(x, y - j) === M.GRASS) g.s[(y - j) * W + x] = s + .5 + j * .55; if (g.at(x + 1, y) === M.GRASS) g.s[y * W + x + 1] = s - .9; if (r() < .05) g.set(x, y - 2, [M.FLOWER1, M.FLOWER2, M.FLOWER3][r() * 3 | 0], 5, 0, .2, 0, 0); }
-  for (let i = 0; i < 700; i++) { const x = r() * W | 0, y = r() * H | 0; if (g.at(x, y) !== M.DIRT) continue; g.set(x, y, M.STONE, 4.5, -.3, .2, 0, 0); g.set(x + 1, y, M.STONE, 3, .3, .3, 0, 0); g.set(x, y + 1, M.TAR, 1.5, 0, 0, 0, 0); }
+  for (let i = 0; i < 21000; i++) { const x = r() * LV.VW | 0, y = r() * H | 0; if (g.at(x, y) !== M.GRASS) continue; const s = g.s[y * W + x], h = 2 + r() * 3; for (let j = 0; j < h; j++) if (g.at(x, y - j) === M.GRASS) g.s[(y - j) * W + x] = s + .5 + j * .55; if (g.at(x + 1, y) === M.GRASS) g.s[y * W + x + 1] = s - .9; if (r() < .05) g.set(x, y - 2, [M.FLOWER1, M.FLOWER2, M.FLOWER3][r() * 3 | 0], 5, 0, .2, 0, 0); }
+  for (let i = 0; i < 700; i++) { const x = r() * LV.VW | 0, y = r() * H | 0; if (g.at(x, y) !== M.DIRT) continue; g.set(x, y, M.STONE, 4.5, -.3, .2, 0, 0); g.set(x + 1, y, M.STONE, 3, .3, .3, 0, 0); g.set(x, y + 1, M.TAR, 1.5, 0, 0, 0, 0); }
   // raíces de la maldición: brotan del sello y cruzan el pueblo
-  const root = (x, y, a, n, w) => { for (let i = 0; i < n; i++) { a += (r() - .5) * .5; const tgt = Math.cos(a) > 0 ? 0 : Math.PI; a = lerp(a, tgt, .03); x += Math.cos(a); y += Math.sin(a) * .42; const X = Math.round(x), Y = Math.round(y - LV.GY), W2 = w * (1 - i / n); const u = g.at(X, Y); if (!u || u === M.WATER) continue; for (let k = -1; k <= W2 * .6; k++) g.set(X, Y + k, k < 0 ? M.VEIN : M.VEIN, k < 0 ? 4.4 : 2.4 - k, 0, .2, .18 + W2 * .12, 0); g.add(X, Y + Math.ceil(W2 * .6) + 1, -1.8); if (r() < .010 && n - i > 25) root(x, y, a + (r() < .5 ? -1 : 1) * .9, (n - i) * .55, W2 * .75); } };
+  const root = (x, y, a, n, w) => { for (let i = 0; i < n; i++) { a += (r() - .5) * .5; const tgt = Math.cos(a) > 0 ? 0 : Math.PI; a = lerp(a, tgt, .03); x += Math.cos(a); y += Math.sin(a) * .42; const X = Math.round(x), Y = Math.round(y - LV.GY), W2 = w * (1 - i / n); const u = g.at(X, Y); if (!u || u === M.WATER || X >= LV.VW) continue; for (let k = -1; k <= W2 * .6; k++) g.set(X, Y + k, k < 0 ? M.VEIN : M.VEIN, k < 0 ? 4.4 : 2.4 - k, 0, .2, .18 + W2 * .12, 0); g.add(X, Y + Math.ceil(W2 * .6) + 1, -1.8); if (r() < .010 && n - i > 25) root(x, y, a + (r() < .5 ? -1 : 1) * .9, (n - i) * .55, W2 * .75); } };
   for (let i = 0; i < 9; i++) { const a = .25 + i / 9 * 6.283; root(SIGIL.x + Math.cos(a) * SIGIL.rx, SIGIL.y + Math.sin(a) * SIGIL.ry, a, 220 + r() * 520, 2.8); }
   for (const x of [520, 760, 1060, 1300, 1980, 2710, 3050]) for (let i = 0; i < 3; i++) root(x + i * 20, 384, r() < .5 ? .3 : 2.8, 90 + r() * 120, 2);
   return g;
@@ -112,11 +115,17 @@ function buildLevel() {
   for (const [t, x, y] of [[1, 650, 394], [0, 1005, 398], [2, 1340, 402], [0, 1545, 396], [2, 2055, 396], [0, 2262, 414], [0, 2296, 399], [1, 2345, 391], [0, 2374, 388], [0, 2466, 388], [2, 2496, 391], [0, 2546, 399], [1, 2580, 414], [0, 2240, 438], [0, 2602, 440], [0, 2960, 414]]) {
     const s = A['wax' + t], flip = x > 2420 ? 1 : 0; P('wax' + t, x, y, { flip, alt: (x % 4 < 2 ? 'vil' : 'vilb') + t }); stamp(x - 6, y - 4, x + 6, y, 26); flames.push({ x: x + (flip ? -s.hx : s.hx), y: y + .2, z: s.head, ph: r() * 6 }); L(x, y + 5, s.head + 8, 52, 1, .62); }
   // matojos: bordes y primer plano
-  for (let i = 0; i < 880; i++) { const x = r() * LV.W, back = r() < .62, y = back ? 374 + r() * 20 : 462 + r() * 22; if (pondD(x, y) < 1.1 || Math.abs(x - 2420) < 370 && back && r() < .75) continue; P('tuft' + (r() * 10 | 0), x, y, { sway: 2, ph: x * .05, flip: r() < .5 ? 1 : 0 }); }
+  for (let i = 0; i < 880; i++) { const x = r() * LV.VW, back = r() < .62, y = back ? 374 + r() * 20 : 462 + r() * 22; if (pondD(x, y) < 1.1 || Math.abs(x - 2420) < 370 && back && r() < .75) continue; P('tuft' + (r() * 10 | 0), x, y, { sway: 2, ph: x * .05, flip: r() < .5 ? 1 : 0 }); }
   for (let i = 0; i < 26; i++) P('tuft' + (i % 10), POND.x + Math.cos(i) * POND.rx * 1.14, POND.y + Math.sin(i) * POND.ry * 1.25, { sway: 2, ph: i });
   // primer plano
   for (const [n, x, y] of [['fence', 60, 506], ['fence2', 94, 506], ['rock1', 700, 484], ['grave1', 2900, 489], ['grave0', 3110, 490], ['rock3', 2000, 484], ['fence', 1180, 508], ['fence2', 1214, 508]]) P(n, x, y);
   for (const [n, x, dx, y] of [['houseA', 530, 11, 374.1], ['houseB', 775, -40, 374.1], ['angel', 2160, 0, 396.1], ['church', 2420, 40, 372.1], ['church', 2420, 130, 372.1], ['hang', 1822, 20, 372.1], ['houseC', 1300, -8, 374.1], ['scare', 3500, -18, 388.6], ['scare', 3500, 17, 388.6], ['well', 925, 4, 390.1], [0, 2330, 0, 424], [0, 1500, 0, 444], [0, 2930, 0, 424], [0, 455, 0, 444], [0, 472, 0, 434]]) { const z = n ? topZ(n, dx) : 0; crows.push({ x: x + dx, y, z, hx: x + dx, hy: y, hz: z, st: 0, t: r() * 9, dir: r() < .5 ? 1 : -1 }); }
   for (let i = 0; i < 17; i++) watchers.push({ x: i < 6 ? 30 + i * 72 : i < 9 ? 1480 + (i - 6) * 130 : 2850 + (i - 9) * 125, y: 369.5, z: 16 + r() * 34, ph: r() * 20 });
-  return { A, put, lights, flames, crows, watchers, ground: buildGround() };
+  // penitentes de cera para practicar
+  for (let i = 0; i < 4; i++) A['dummy' + i] = waxDummy(i); const dummies = [[432, 428], [2790, 432]].map(([x, y]) => { stamp(x - 5, y - 4, x + 5, y, 60); L(x, y + 6, 36, 56, 1, .5); return { x, y, hp: 10, b: 0, v: 0, t: 0 }; });
+  // prólogo
+  const cat = buildCathedral(A, P, put, stamp, (x, y, z, rad, red, i, fl) => L(x, y, z, rad, red, i, fl), flames);
+  for (let k = 0; k < 3; k++) for (let b = 0; b < 2; b++) for (const [an, n] of Object.entries(FOLK)) for (let f = 0; f < n; f++) A['f' + k + b + an + f] = drawFolk(k, b, !'ps'.includes(an), an, f);
+  for (let i = 0; i < 7; i++) A['demon' + i] = drawDemon(i);
+  return { A, put, cat, dummies, lights, flames, crows, watchers, ground: buildGround() };
 }

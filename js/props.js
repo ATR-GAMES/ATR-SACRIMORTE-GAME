@@ -339,3 +339,20 @@ function crow(f) { const sp = new Spr(21, 16, 10, 14); if (f === 0) { sp.ell(10,
   else { const u = f === 1 ? -6 : 4; sp.ell(10, 8, 4, 2.2, M.TAR, 3.4); sp.ell(14, 7, 2, 1.8, M.TAR, 3.6); sp.set(16, 7, M.IRON, 5); sp.set(14, 6, M.VEIN, 7, 0, 1, 1); sp.limb(9, 7, 4, 7 + u, 1.8, .8, M.TAR, 4); sp.limb(11, 7, 14, 7 + u * .9, 1.8, .8, M.TAR, 3); } return sp; }
 function eyes(f) { const sp = new Spr(13, 7, 6, 5); for (const x of [2, 9]) { sp.line(x - 1, 3, x + 1, 3, M.VEIN, f ? 4 : 6, 1); if (!f) { sp.set(x, 2, M.VEIN, 7, 0, 1, 1); sp.set(x, 3, M.TAR, 0, 0, 1, 0); } } return sp; }
 function rock(seed) { const sp = new Spr(24, 18, 12, 14), r = RNG(seed); sp.ell(11, 10, 6 + r() * 3, 4 + r() * 3, M.STONE, 3.2, 3); sp.ell(16, 12, 4, 3, M.STONE, 3, 3); return sp.outline(1.6); }
+
+// Penitente de cera clavado a un poste: recibe los golpes. st 0 entero, 1 agrietado, 2 roto, 3 deshecho.
+function waxDummy(st) {
+  const sp = new Spr(50, 84, 25, 78), cx = 25, g = 78, r = RNG(40 + st);
+  for (let i = -16; i <= 16; i++) for (let j = -3; j <= 3; j++) { const w = (st === 3 ? 16 : 10) - hash(j, 5) * 4; if (Math.abs(i) < w * Math.sqrt(1 - (j / 4) ** 2)) sp.set(cx + i, g - 1 + j, M.BONE, 3.4 - j * .4 + (hash(i >> 1, j) > .7 ? 1 : 0), 0, 1, 0, Math.max(0, 2 - j)); }
+  sp.limb(cx, g - 1, cx, st === 3 ? g - 24 : g - 56, 2.8, 2.6, M.WOOD, 3); if (st === 3) { sp.limb(cx - 2, g - 23, cx - 3, g - 29, 1.4, .8, M.WOOD, 4); sp.limb(cx, g - 2, cx, g - 10, 8, 4, M.BONE, 3.2); sp.ell(cx + 1, g - 14, 2.6, 2.6, M.CRIM, 4, 2, .5); return sp.outline(); }
+  sp.limb(cx - 20, g - 46, cx + 20, g - 44, 2, 2, M.WOOD, 3.4);
+  sp.limb(cx, g - 6, cx, g - 44, 9, 6.6, M.BONE, 3.2);
+  for (const k of st > 0 ? [1] : [-1, 1]) { sp.limb(cx + k * 4, g - 45, cx + k * 17, g - 45, 3.6, 2.6, M.BONE, 3.4); for (let i = 0; i < 4; i++) { const l = 4 + hash(i, k + 3) * 9, x = cx + k * (8 + i * 3); for (let j = 0; j < l; j++) sp.set(x, g - 43 + j, M.BONE, 4.4 - j * .2); } }
+  const top = st === 2 ? 60 : 78; // capirote derretido
+  for (let y = 48; y <= top; y++) { const w = 7 * (1 - Math.max(0, y - 54) / 26), k = Math.round(Math.max(0, y - 62) * .22); for (let x = -8; x <= 8; x++) if (Math.abs(x) <= w && !(st === 2 && y > 56 && hash(x, 1) < .45)) { const u = x / (w + .5); sp.set(cx + x + k, g - y, M.BONE, 3.6 + lit(u, Math.sqrt(1 - u * u), 0) * 2.2, u, .8); } }
+  for (const k of [-1, 1]) { sp.set(cx + k * 3, g - 56, M.TAR, 0); sp.set(cx + k * 3, g - 55, M.TAR, 0); sp.set(cx + k * 3 + 1, g - 55, M.TAR, 0); for (let j = 0; j < 5; j++) sp.set(cx + k * 3, g - 54 + j, M.TAR, 1); }
+  for (let i = -7; i <= 7; i += 2) { const l = 3 + r() * 9; for (let j = 0; j < l; j++) sp.set(cx + i, g - 30 + j - Math.abs(i), M.BONE, 5 - j * .25); }
+  sp.ell(cx, g - 36, 3.4, 3.8, M.NEGRO, 0, 0); sp.ell(cx, g - 36, 2.5, 2.9, M.CRIM, 4.6, 2, .8);
+  if (st > 0) for (let n = 0; n < 3 + st * 3; n++) { let x = cx - 6 + r() * 12, y = g - 46 + r() * 30; for (let i = 0; i < 7; i++) { if (sp.at(Math.round(x), Math.round(y)) === M.BONE) sp.set(x, y, M.TAR, 1); x += (r() - .5) * 2.4; y += 1; } }
+  return sp.outline(1.6);
+}

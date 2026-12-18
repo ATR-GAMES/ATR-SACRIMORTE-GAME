@@ -13,6 +13,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #card canvas{position:static;display:block;width:min(88vw,900px);height:auto;margin:0 auto;filter:drop-shadow(0 0 22px #000c)}
 #card b{display:block;margin-top:10px;font-size:clamp(20px,2.6vw,32px);line-height:1.1;font-weight:400}
 #card.on{opacity:1}
+canvas#hud{left:16px;top:14px;right:auto;bottom:auto;width:252px;height:84px;opacity:0;transition:opacity .8s;pointer-events:none}
+#hud.on{opacity:1}
+#say{position:fixed;left:50%;top:5vh;transform:translateX(-50%);width:min(88vw,760px);min-height:104px;box-sizing:border-box;padding:16px 24px 18px;background:#0a060ef0;border:2px solid #5a3018;box-shadow:0 0 0 3px #0a060e,0 0 0 4px #2e1528;font-size:clamp(19px,2vw,25px);line-height:1.35;opacity:0;pointer-events:none;transition:opacity .2s}
+#say.on{opacity:1}
+#say b{display:block;font-weight:400;font-size:.8em;color:#f6c850}
+#say.dem{border-color:#8c1424;box-shadow:0 0 0 3px #0a060e,0 0 0 4px #8c1424,0 0 50px #8c142466;color:#ff9a80}
+#say.dem b{color:#ff4a3c}
+#hint{position:fixed;right:18px;top:14px;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 1px 3px #000,0 0 8px #000;text-align:right;cursor:pointer}
+#hint.on{opacity:.9;pointer-events:auto}
 #help{position:fixed;left:16px;top:14px;margin:0;opacity:0;transition:opacity .8s;pointer-events:none;text-shadow:0 1px 3px #000,0 0 8px #000}
 #help.on{opacity:.9}
 #pad{display:none;position:fixed;right:14px;bottom:14px;grid-template-columns:78px 78px;gap:10px}
@@ -23,17 +32,23 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <body>
 <canvas id="game" aria-label="El sacerdote de Sacrimorte en el pueblo maldito"></canvas>
 <div id="load">La noche cae sobre el pueblo…</div>
+<canvas id="hud" aria-label="Vida: velas encendidas"></canvas>
+<div id="say" role="status"><b></b><span></span></div>
+<div id="hint"></div>
 <div id="card"><canvas id="logo" role="img" aria-label="Sacrimorte"></canvas><b>El pueblo maldito</b></div>
-<p id="help">WASD o flechas: andar. Shift: correr. Espacio: saltar. J: rodar. K: protegerse. Q: ver el mundo como era antes. C: pantalla CRT.</p>
-<div id="pad"><button data-a="vision">Visión</button><button data-a="guard">Proteger</button><button data-a="roll">Rodar</button><button data-a="jump">Saltar</button></div>
+<p id="help">WASD o flechas: andar. Shift: correr. Espacio: saltar. J: rodar. K: protegerse. L: atacar (mantener: golpe cargado). Q: ver el mundo como era antes. C: pantalla CRT.</p>
+<div id="pad"><button data-a="vision">Visión</button><button data-a="guard">Proteger</button><button data-a="roll">Rodar</button><button data-a="jump">Saltar</button><button data-a="atk">Atacar</button></div>
 <script src="js/palette.js"></script>
 <script src="js/paint.js"></script>
 <script src="js/priest-art.js"></script>
 <script src="js/priest.js"></script>
 <script src="js/logo.js"></script>
 <script src="js/props.js"></script>
+<script src="js/cathedral.js"></script>
+<script src="js/folk.js"></script>
 <script src="js/level.js"></script>
 <script src="js/render.js"></script>
+<script src="js/story.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

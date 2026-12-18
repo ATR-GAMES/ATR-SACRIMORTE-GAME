@@ -26,17 +26,17 @@ const FS_GROUND = HEAD + `
 uniform sampler2D uA,uN,uLife; uniform vec2 uView,uLevel,uCam; uniform float uGY,uRaise; uniform int uAlive0,uAlive1;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){ vec2 w=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y)+uCam; ivec2 t=ivec2(floor(w-vec2(0.,uGY))); ivec2 sz=textureSize(uA,0); if(t.x<0||t.y<0||t.x>=sz.x||t.y>=sz.y) discard;
- vec4 a=texelFetch(uA,t,0); if(a.a<.5) discard; int m=int(a.r*255.+.5); if(m==${M.SIGIL}&&uRaise>.01&&h21(vec2(t)+.3)<uRaise*1.4){ a.r=float(${M.STONE})/255.; a.g=(3.+floor(h21(floor(vec2(t)/vec2(9.,5.)))*2.))/7.; a.b=0.; } // antes no había sello
+ vec4 a=texelFetch(uA,t,0); if(a.a<.5) discard; int m=int(a.r*255.+.5); if(m==${M.SIGIL}&&uRaise>.01&&h21(vec2(t)+.3)<uRaise*1.4){ bool cat=w.x>${LV.VW}.; a.r=float(cat?${M.CRIM}:${M.STONE})/255.; a.g=cat?2./7.:(3.+floor(h21(floor(vec2(t)/vec2(9.,5.)))*2.))/7.; a.b=0.; } // antes no había sello
  if(m>=uAlive0&&m<=uAlive1){ if(texture(uLife,w/uLevel).r<.3+.4*h21(vec2(t))){ a.r=float(${M.GRASS})/255.; a.g=3./7.; } }
  o0=vec4(a.rgb,1.); o1=vec4(texelFetch(uN,t,0).rg,0.,0.); }`;
 const FS_LIGHT = HEAD + `
-uniform sampler2D u0,u1,uPal,uLife,uOcc; uniform vec2 uView,uLevel,uCam; uniform float uT,uHor,uRaise,uBlink; uniform int uNL; uniform vec4 uL[20],uC[20]; uniform vec3 uPriest; uniform vec2 uSig; uniform vec3 uPond;
+uniform sampler2D u0,u1,uPal,uLife,uOcc; uniform vec2 uView,uLevel,uCam; uniform float uT,uHor,uRaise,uBlink; uniform int uNL; uniform vec4 uL[20],uC[20]; uniform vec3 uPriest; uniform vec2 uSig; uniform vec3 uPond; uniform float uIn; uniform vec4 uCurse; uniform vec3 uHole;
 out vec4 o;
 vec3 pal(int m,float s,int w){ return texelFetch(uPal,ivec2(int(s*7.+.5),w*64+m),0).rgb; }
 float occ(vec2 w){ ivec2 p=ivec2(w*.5); ivec2 z=textureSize(uOcc,0); if(p.x<0||p.y<0||p.x>=z.x||p.y>=z.y) return 0.; return texelFetch(uOcc,p,0).r*255.; }
 float shadow(vec3 p,vec3 d,float L,int n,float j){ for(int i=0;i<n;i++){ float t=7.+(L-12.)*(float(i)+j)/float(n); if(t>L-5.) break; vec3 q=p+d*t; if(occ(q.xy)>q.z+1.) return 0.; } return 1.; }
 // --- el cielo: el demonio ES la luna ---
-vec2 eyeC(){ return vec2(uView.x*(.64+.17*uCam.x/uLevel.x), max(uHor-uCam.y-186.,66.)); }
+vec2 eyeC(){ if(uIn>.5) return uHole.xy-uCam; return vec2(uView.x*(.64+.17*uCam.x/3900.), max(uHor-uCam.y-186.,66.)); }
 vec4 sky(vec2 s){ ivec2 ip=ivec2(floor(s)); float b=bayer(ip); vec2 c=eyeC(),q=(s-c)/1.33; float r=length(q),h=clamp((uHor-uCam.y-s.y)/290.,0.,1.);
  float an=atan(q.y,q.x); vec2 sw=vec2(an*1.6+ 70./(r+40.)+uT*.02, r*.022-uT*.03);
  float cl=fbm(vec2(s.x*.011+uCam.x*.0012-uT*.015,s.y*.032)+vec2(sin(sw.x)*.6,cos(sw.x)*.5)*70./(r+40.)+sw.y*.4);
@@ -76,7 +76,7 @@ void main(){ vec2 s=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y); ivec2 f=ivec2(g
   float sh=a.g*255./252.; vec3 alb=mix(pal(m,sh,0),pal(m,sh,1),k); float em=a.b;
   // ambiente + luz roja del ojo
   vec3 li=mix(vec3(.60,.50,.80),vec3(.74,.66,.64),k)*(.72+.28*N.z);
-  vec3 md=normalize(vec3(-.55,.42,.72)); float ml=max(0.,dot(N,md)); if(ml>.02) ml*=shadow(p,md,130.,16,b); li+=mix(vec3(.62,.60,.98),vec3(1.05,.80,.50),uRaise)*floor(ml*5.+b)/5.; li*=1.-uRaise*.12;
+  vec3 md=normalize(vec3(-.55,.42,.72)); float ml=max(0.,dot(N,md)); if(ml>.02) ml*=shadow(p,md,130.,16,b); li+=mix(vec3(.62,.60,.98),vec3(1.05,.80,.50),uRaise)*floor(ml*5.+b)/5.; li*=1.-uRaise*mix(.12,.40,uIn);
   for(int i=0;i<uNL;i++){ vec3 d=uL[i].xyz-p; vec3 dd=d*vec3(1.,1.25,1.); float D=length(dd),R=uL[i].w; if(D>R) continue; d=normalize(d); float at=1.-D/R; at*=at*1.1+.25; float df=clamp(dot(N,d)*.85+.25,0.,1.); float v=at*df; if(v<.02) continue;
    v*=shadow(p,d,length(uL[i].xyz-p),i==0?30:9,b);
    vec2 e=uL[i].xy-p.xy,w=uPriest.xy-p.xy; float L2=dot(e,e),t=clamp(dot(w,e)/max(L2,1.),0.,1.); float own=length(w); if(i>0&&own>9.&&t>.02&&t<.97&&length(w-e*t)*1.0<5.5&&mix(p.z,uL[i].z,t)<46.) v*=.25;
@@ -86,7 +86,15 @@ void main(){ vec2 s=vec2(gl_FragCoord.x,uView.y-gl_FragCoord.y); ivec2 f=ivec2(g
   vec3 ec=mix(pal(m,sh,0),pal(m,sh,1),k); col=mix(col,ec*1.15,clamp(em*pl,0.,1.)); glow=em*pl*.9; col+=vec3(1.,.72,.25)*edge*.30*(1.-refl); glow+=edge*.12; }
  if(refl>.5){ vec3 wc=mix(vec3(.05,.015,.05),vec3(.06,.22,.30),step(.35,wl)); float fl=step(.965,vn(vec2(wpos.x*.12,wpos.y*1.1)+vec2(uT*.35,0.))); col=mix(wc,col,.82)+fl*.12*mix(vec3(.9,.3,.3),vec3(.6,.95,1.),step(.35,wl)); glow*=.7; }
  // niebla rastrera
- else { float gy=wpos.y; float band=smoothstep(uHor-70.,uHor+6.,gy)*(1.-smoothstep(uHor+10.,uHor+120.,gy)*.75); float fg=fbm(vec2(wpos.x*.012+uT*.06,gy*.045-uT*.02))*1.5-.42; fg=clamp(fg,0.,1.)*band; vec2 q=(wpos-vec2(uPriest.x,uPriest.y-18.))*vec2(1.,1.2); fg*=smoothstep(30.,110.+uRaise*80.,length(q)); fg=floor(fg*6.+b)/6.; if(a.a>.5) col=mix(col,mix(vec3(.23,.12,.26),vec3(1.,.82,.6),uRaise),fg*mix(.62,.25,uRaise)); }
+ else { float gy=wpos.y; float band=smoothstep(uHor-70.,uHor+6.,gy)*(1.-smoothstep(uHor+10.,uHor+120.,gy)*.75); float fg=fbm(vec2(wpos.x*.012+uT*.06,gy*.045-uT*.02))*1.5-.42; fg=clamp(fg,0.,1.)*band; vec2 q=(wpos-vec2(uPriest.x,uPriest.y-18.))*vec2(1.,1.2); fg*=smoothstep(30.,110.+uRaise*80.,length(q)); fg=floor(fg*6.+b)/6.; if(a.a>.5) col=mix(col,mix(vec3(.23,.12,.26),vec3(1.,.82,.6),uRaise),fg*mix(.62,.25,uRaise)*(1.-uIn*.5)); }
+ if(uIn>.5){ // rayos que entran por las vidrieras y por el boquete
+  float hz=wpos.y-${CAT.x0 ? 372 : 0}.; float up=clamp(1.+hz/330.,0.,1.); float bx=mod(wpos.x-hz*.5-${CAT.x0}.+20.,${CAT.bay}.); float beam=smoothstep(70.,84.,bx)*smoothstep(176.,160.,bx)*(.75+.25*sin(bx*.5))*smoothstep(1.25,.5,up)*smoothstep(-300.,-150.,hz)*(.8+.2*vn(vec2(wpos.x*.03-uT*.1,wpos.y*.03)));
+  col+=mix(vec3(.32,.03,.06),vec3(.55,.42,.20),uRaise)*floor(beam*mix(.35,.75,uRaise)*6.+b)/6.*.55;
+  float hb=abs(wpos.x-uHole.x-(wpos.y+60.)*.06)/(62.+max(0.,wpos.y+60.)*.10); col+=uHole.z*mix(vec3(.75,.08,.07),vec3(.7,.62,.5),uRaise)*floor(smoothstep(1.,.55,hb)*(.75+.25*vn(vec2(wpos.x*.05,wpos.y*.02+uT*.3)))*6.+b)/6.*mix(.36,.2,uRaise); }
+ if(uCurse.w>0.){ // el conjuro: una nube negra con venas rojas que se traga la nave
+  vec2 q=wpos-uCurse.xy; float an=atan(q.y,q.x),d=length(q*vec2(1.,1.15)); vec2 st=q*.021+vec2(sin(d*.02-uT*1.6),cos(d*.017+uT*1.3))*.55; float n=fbm(st-uT*.25),n2=fbm(q*.05+vec2(uT*.9,-uT*.6)+n*2.);
+  float k=clamp((uCurse.z-d)/70.+(n-.5)*2.4,0.,1.)*uCurse.w; k*=.55+.45*n; float ed=smoothstep(95.,0.,abs(uCurse.z-d+(n-.5)*120.)); float ve=smoothstep(.045,.0,abs(n2-.5))*k;
+  vec3 cc=mix(vec3(.030,.004,.026),vec3(.30,.02,.05),smoothstep(.5,.85,n2)); cc=mix(cc,vec3(1.,.16,.12),ve*.8); col=mix(col,cc,floor(clamp(k*1.15,0.,1.)*7.+b)/7.); col+=vec3(.9,.10,.06)*ed*floor(uCurse.w*n*5.+b)/5.*.8; glow=mix(glow,ve*.9,k)+ed*.25*uCurse.w; }
  o=vec4(col,clamp(glow,0.,1.)); }`;
 const FS_BLUR = HEAD + `uniform sampler2D uS; uniform vec2 uD; uniform int uFirst; out vec4 o;
 void main(){ vec2 px=1./vec2(textureSize(uS,0)); vec2 uv=gl_FragCoord.xy/(uFirst==1?vec2(textureSize(uS,0))*.5:vec2(textureSize(uS,0))); vec3 c=vec3(0.); float W=0.;
@@ -112,7 +120,7 @@ class Renderer {
     this.pS = prog(VS_SPR, FS_SPR); this.pG = prog(VS_FULL, FS_GROUND); this.pL = prog(VS_FULL, FS_LIGHT); this.pB = prog(VS_FULL, FS_BLUR); this.pP = prog(VS_PT, FS_PT); this.pO = prog(VS_FULL, FS_OUT);
     // atlas
     const S = 4096, SH = 2048, A = new Uint8Array(S * SH * 4), B = new Uint8Array(S * SH * 4); let x = 0, y = 0, row = 0; this.at = {};
-    for (const [n, s] of Object.entries(level.A).sort((a, b) => b[1].h - a[1].h)) { if (x + s.w + 1 > S) { x = 0; y += row + 1; row = 0; } if (y + s.h > SH) throw new Error('atlas lleno: ' + n); s.bake(A, B, S, x, y); this.at[n] = { x, y, w: s.w, h: s.h, ax: s.ax, ay: s.ay }; x += s.w + 1; row = Math.max(row, s.h); }
+    for (const [n, s] of Object.entries(level.A).sort((a, b) => b[1].h - a[1].h)) { if (x + s.w + 1 > S) { x = 0; y += row + 1; row = 0; } if (y + s.h > SH) console.error('atlas lleno: ' + n + ' ' + y); if (y + s.h > SH) throw new Error('atlas lleno: ' + n); s.bake(A, B, S, x, y); this.at[n] = { x, y, w: s.w, h: s.h, ax: s.ax, ay: s.ay }; x += s.w + 1; row = Math.max(row, s.h); }
     this.tA = this.tex(S, SH, gl.RGBA8, gl.RGBA, A); this.tN = this.tex(S, SH, gl.RGBA8, gl.RGBA, B);
     const g = level.ground, gA = new Uint8Array(g.w * g.h * 4), gB = new Uint8Array(g.w * g.h * 4); g.bake(gA, gB, g.w, 0, 0); this.gA = this.tex(g.w, g.h, gl.RGBA8, gl.RGBA, gA); this.gN = this.tex(g.w, g.h, gl.RGBA8, gl.RGBA, gB);
     this.tPal = this.tex(8, 128, gl.RGBA8, gl.RGBA, paletteTexture()); this.tOcc = this.tex(LV.W >> 1, LV.H >> 1, gl.R8, gl.RED, occl);
@@ -150,7 +158,7 @@ class Renderer {
     const spr = (first, count) => { if (!count) return; this.use(this.pS, this.G, { uA: this.tA, uN: this.tN, uLife: this.tLife }, { uView: view, uLevel: lev, uRaise: f.raise, ...alive }); gl.bindVertexArray(this.va); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb); for (let i = 0; i < 3; i++) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, first * 48 + i * 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count); };
     spr(0, nf); this.use(this.pG, this.G, { uA: this.gA, uN: this.gN, uLife: this.tLife }, { uView: view, uLevel: lev, uCam: cam, uGY: LV.GY, uRaise: f.raise, ...alive }); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); spr(nf, n - nf);
     const Lp = new Float32Array(80), Lc = new Float32Array(80); f.lights.forEach((l, i) => { Lp.set([l.x, l.y, l.z, l.r], i * 4); Lc.set([...l.c, 0], i * 4); });
-    this.use(this.pL, this.S, { u0: this.G.t[0], u1: this.G.t[1], uPal: this.tPal, uLife: this.tLife, uOcc: this.tOcc }, { uView: view, uLevel: lev, uCam: cam, uT: f.t, uHor: LV.HORIZON, uRaise: f.raise, uBlink: f.blink, uNL: { int: f.lights.length }, uL: Lp, uC: Lc, uPriest: f.priest, uSig: [SIGIL.x, SIGIL.y], uPond: [POND.x, POND.y, POND.rx] }); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.use(this.pL, this.S, { u0: this.G.t[0], u1: this.G.t[1], uPal: this.tPal, uLife: this.tLife, uOcc: this.tOcc }, { uView: view, uLevel: lev, uCam: cam, uT: f.t, uHor: LV.HORIZON, uRaise: f.raise, uBlink: f.blink, uNL: { int: f.lights.length }, uL: Lp, uC: Lc, uPriest: f.priest, uSig: [SIGIL.x, SIGIL.y], uPond: [POND.x, POND.y, POND.rx], uIn: f.indoor, uCurse: f.curse, uHole: f.hole }); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // partículas
     let k = 0; for (const p of f.parts) { if (k >= 900) break; const x = p.x - cx, y = p.y - p.z - cy; if (x < 0 || y < 0 || x > view[0] || y > view[1]) continue; this.pd.set([x, y, p.s, 0, ...p.c], k++ * 8); }
     if (k) { this.use(this.pP, this.S, {}, { uView: view }); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(this.pva); gl.bindBuffer(gl.ARRAY_BUFFER, this.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.pd.subarray(0, k * 8)); gl.drawArrays(gl.POINTS, 0, k); gl.disable(gl.BLEND); gl.bindVertexArray(this.empty); }
