@@ -27,7 +27,7 @@ function Story(g) {
   // --- feligreses
   const body = f => ({ s: 'f' + f.k + f.b + f.an, x: f.x, y: f.y, flip: f.face < 0 });
   function cast() { S.foes = PARISH.map(([n, seat, k, b], i) => [k, b, PEWS[n][0] + SEAT[seat] * SKEW - 2, PEWS[n][1] - SEAT[seat]]).map(([k, b, x, y], i) => ({ k, b, x, y, x0: x, y0: y, an: 'q0', st: 'pray', t: i * .37, hp: 4, max: 4, face: -1, vx: 0, vy: 0, ph: i * 1.7, mix: 0, side: i & 1 ? 1 : -1, foe: true, flash: 0, wake: 0 })); }
-  const alive = f => f.st !== 'wax' && f.st !== 'melt';
+  const alive = f => f.st !== 'wax' && f.st !== 'melt' && f.st !== 'dead' && f.st !== 'doom';
   const setSt = (f, st) => { f.st = st; f.t = 0; f.done = false; };
   function melt(f) { setSt(f, 'melt'); boom(f.x, 34, 24, 90, [1, .75, .3, .9]); for (let i = 0; i < 26; i++) emit(f.x + (Math.random() - .5) * 16, f.y + .5, Math.random() * 50, { vz: 30 + Math.random() * 50, life: .9, s: 2, c0: [.9, .66, .25, .8] }); }
   function hitFoe(f, dmg, dir) { f.hp -= dmg; f.vx = dir * (90 + dmg * 45); f.face = -dir; if (f.hp <= 0) melt(f); else setSt(f, 'hurt'); }
@@ -37,8 +37,9 @@ function Story(g) {
     S.hp--; S.safe = 1.1; pr.act = 'hurt'; pr.at = 0; pr.vx = dir * 170; pr.face = -dir; fx.stop = .09; fx.shake = 5; boom(pr.x, 40, 22, 100, [.8, .1, .1, .6]); drawHud(); }
   function updateFoes(dt) {
     const act = S.foes.filter(f => f.wake && alive(f)), busy = act.filter(f => f.st === 'wind' || f.st === 'claw').length; let atk = busy;
-    for (const f of S.foes) { f.t += dt; f.flash = Math.max(0, f.flash - dt); const dx = pr.x - f.x, dy = pr.y - f.y, ad = Math.abs(dx); let wx = 0, wy = 0;
+    for (const f of S.foes) { if (f.st === 'dead') continue; f.t += dt; f.flash = Math.max(0, f.flash - dt); const dx = pr.x - f.x, dy = pr.y - f.y, ad = Math.abs(dx); let wx = 0, wy = 0;
       if (f.st === 'pray') f.an = S.alarm ? 'q2' : 'q' + ((f.t * 1.1 + f.ph | 0) & 1);
+      else if (f.st === 'doom') f.an = 's' + ((f.t * 14 + f.ph | 0) & 1); // ve caer la lámpara
       else if (f.st === 'scared') { f.an = 's' + ((f.t * 11 + f.ph | 0) & 1); f.face = S.demon ? Math.sign(S.demon.x - f.x) || 1 : f.face; }
       else if (f.st === 'turn') { f.an = 't' + ((f.t * 7 + f.ph | 0) % 4); if (Math.random() < dt * 14) emit(f.x + (Math.random() - .5) * 12, f.y + .4, 20 + Math.random() * 30, { vz: 22, life: .6, s: 2, c0: [.7, .05, .06, .6] }); if (f.wake && f.t > f.wake) setSt(f, 'walk'); }
       else if (f.st === 'walk') {
@@ -50,7 +51,7 @@ function Story(g) {
       else if (f.st === 'rest') { f.an = f.t < .45 ? 'a3' : 'w0'; if (f.t > .85 + (f.ph % 1) * .5) setSt(f, 'walk'); }
       else if (f.st === 'hurt') { f.an = 'h0'; if (f.t > .34) setSt(f, f.t && f.wake ? 'walk' : 'turn'); }
       else if (f.st === 'melt') { f.an = 'h0'; f.mix = clamp(f.t / .9); if (f.mix >= 1) { setSt(f, 'wax'); const s = L.A.wax0; L.flames.push({ x: f.x + s.hx * (f.face < 0 ? -1 : 1), y: f.y + .2, z: s.head, ph: f.ph, tmp: 1 }); L.lights.push({ x: f.x, y: f.y + 5, z: s.head + 8, r: 58, i: .75, flick: .25, red: 1, ph: f.ph, tmp: 1 }); } }
-      if (f.st !== 'wax') { const q = Math.min(1, dt * (f.st === 'hurt' || f.st === 'melt' ? 5 : 9)); if (f.st !== 'claw') { f.vx += (wx - f.vx) * q; f.vy += (wy - f.vy) * q; } else f.vy = 0; f.x = clamp(f.x + f.vx * dt, wallX(f.y) + 20, LV.X1 - 8); f.y += f.vy * dt; if (f.st !== 'pray' && f.st !== 'scared' && f.st !== 'turn') { if (f.y > LV.Y1 - 1) f.y = Math.max(LV.Y1 - 1, f.y - 70 * dt); if (f.y < LV.Y0) f.y = Math.min(LV.Y0, f.y + 70 * dt); } } }
+      if (f.st !== 'wax') { const q = Math.min(1, dt * (f.st === 'hurt' || f.st === 'melt' ? 5 : 9)); if (f.st !== 'claw') { f.vx += (wx - f.vx) * q; f.vy += (wy - f.vy) * q; } else f.vy = 0; f.x = clamp(f.x + f.vx * dt, wallX(f.y) + 20, LV.X1 - 8); f.y += f.vy * dt; if (f.st !== 'pray' && f.st !== 'scared' && f.st !== 'doom' && f.st !== 'turn') { if (f.y > LV.Y1 - 1) f.y = Math.max(LV.Y1 - 1, f.y - 70 * dt); if (f.y < LV.Y0) f.y = Math.min(LV.Y0, f.y + 70 * dt); } } }
     // despiertan por tandas: nunca más de cuatro a la vez
     if (S.phase === 'combate' && act.length < 4) { const f = S.foes.find(f => !f.wake && alive(f)); if (f) f.wake = f.t + .2 + Math.random() * .5; }
   }
@@ -60,12 +61,17 @@ function Story(g) {
   function crash() { S.hole[2] = 1; L.cat.hole.s = 'dome3'; L.cat.rubble.hide = false; for (const p of L.cat.pews) if (p.broken) { for (const q of p.parts) q.hide = true; p.wreck.hide = false; } }
   // la salida: vidrieras, lámparas y lo que quedaba de cúpula
   const glassOut = live => { L.cat.bays.forEach((b, i) => { b.s = 'bayB'; if (live) for (let k = 0; k < 90; k++) { const side = k & 1 ? 36 : -36; emit(b.x + 118 + side + (Math.random() - .5) * 46, 376, 112 + Math.random() * 170, { vx: (Math.random() - .5) * 190, vz: 40 - Math.random() * 120, g: 360, life: 1.3 + Math.random() * .6, s: 1 + (Math.random() * 3 | 0), c0: Math.random() < .3 ? [1, .62, .36, .8] : [.95, .14, .12, .8] }); } }); };
-  const lamp = (c, st) => { c.st = st; c.z = 122; c.vz = 0; c.s.hide = st === 2; c.s.zo = 122; c.wreck.hide = st !== 2; for (const f of c.fl) { if (f.x0 === undefined) f.x0 = f.x; f.x = st ? -9999 : f.x0; } const l = L.lights.find(l => l.x === c.x && l.y === 396); if (l) { if (l.i0 === undefined) l.i0 = l.i; l.i = st ? 0 : l.i0; } };
+  const lamp = (c, st) => { c.st = st; c.z = 122; c.vz = 0; c.s.hide = st === 2; c.s.zo = 122; c.wreck.hide = st !== 2; if (!st) c.blood = 0; for (const p of L.cat.pews) if (p.lamp === c.x) { for (const q of p.parts) q.hide = st === 2; p.wreck.hide = st !== 2; } if (st === 1) for (const f of under(c)) setSt(f, 'doom'); for (const f of c.fl) { if (f.x0 === undefined) f.x0 = f.x; f.x = st ? -9999 : f.x0; } const l = L.lights.find(l => l.x === c.x && l.y === 396); if (l) { if (l.i0 === undefined) l.i0 = l.i; l.i = st ? 0 : l.i0; } };
+  // la lámpara mata a quien tiene debajo
+  const under = c => S.foes.filter(f => Math.abs(f.x0 - c.x) < 66 && f.y0 < 410);
+  const gore = (x, y, n, v, z = 14) => { for (let i = 0; i < n; i++) { const a = Math.random() * 3.14; emit(x + (Math.random() - .5) * 22, y + Math.random() * 8, z + Math.random() * 12, { vx: Math.cos(a) * v * (.3 + Math.random()), vz: Math.sin(a) * v * (.4 + Math.random()), g: 430, life: .7 + Math.random() * .7, s: 1 + (Math.random() * 3 | 0), c0: Math.random() < .3 ? [.85, .06, .07, .25] : [.5, .015, .035, .12] }); } };
+  function crush(c, live) { for (const f of under(c)) if (f.st !== 'dead') { setSt(f, 'dead'); f.hp = 0; f.wake = 0; f.vx = f.vy = 0; f.x = f.y0 < 388 ? lerp(f.x0, c.x, .1) : lerp(f.x0, c.x, .75); f.y = f.y0 < 388 ? 383 : 397; f.face = f.x0 < c.x ? 1 : -1; if (live) gore(f.x, f.y, 60, 190); } if (!c.blood) c.blood = live ? .001 : 1; }
   const PIECES = [[-190, 386, 1], [-132, 462, 2], [-96, 384, 3], [-40, 466, 1], [22, 380, 3], [70, 464, 2], [118, 388, 2], [176, 460, 3], [206, 384, 1], [-240, 466, 0], [-8, 390, 2], [150, 470, 0], [-160, 380, 0], [48, 470, 0]];
   const slab = ([dx, y, k], i, live) => ({ s: 'chunk' + k, x: CAT.hole + dx, y, z: live ? 470 + (i * 37 % 120) + i * 34 : 0, vz: live ? 60 : 0, k, flip: !!(i & 1), rest: !live });
   function ruin(live) { L.cat.hole.s = 'dome4'; if (!live) { glassOut(false); for (const c of L.cat.chands) lamp(c, 2); } S.debris = PIECES.map((p, i) => slab(p, i, live)); }
   function tumble(dt) { // lo que cae
-    for (const c of L.cat.chands) if (c.st === 1) { c.vz -= 560 * dt; c.z += c.vz * dt; c.s.zo = c.z; if (c.z < -26) { lamp(c, 2); fx.shake = Math.max(fx.shake, 12); boom(c.x, 16, 46, 210, [.9, .6, .3, .5]); for (let i = 0; i < 40; i++) emit(c.x + (Math.random() - .5) * 120, 390, 6, { vx: (Math.random() - .5) * 160, vz: 60 + Math.random() * 130, g: 340, life: 1, s: 2, c0: [.42, .36, .34, .2] }); } }
+    for (const c of L.cat.chands) if (c.st === 1) { c.vz -= 560 * dt; c.z += c.vz * dt; c.s.zo = c.z; if (c.z < 20 && !c.blood) { crush(c, true); fx.stop = .07; } if (c.z < -26) { gore(c.x, 392, 90, 230, 4); lamp(c, 2); fx.shake = Math.max(fx.shake, 12); boom(c.x, 16, 46, 210, [.9, .6, .3, .5]); for (let i = 0; i < 40; i++) emit(c.x + (Math.random() - .5) * 120, 390, 6, { vx: (Math.random() - .5) * 160, vz: 60 + Math.random() * 130, g: 340, life: 1, s: 2, c0: [.42, .36, .34, .2] }); } }
+    for (const c of L.cat.chands) if (c.blood) { c.blood = Math.min(1, c.blood + dt / 6.5); c.wet = (c.wet || 0) + dt; if (Math.random() < dt * (c.wet < 8 ? 16 : 4)) emit(c.x + (Math.random() - .5) * 118, 386, 16 + Math.random() * 22, { g: 300, life: .42, s: 2, c0: [.6, .02, .04, .15] }); } // gotea de los aros
     for (const c of S.debris) if (!c.rest) { c.vz -= 520 * dt; c.z += c.vz * dt; if (c.z <= 0) { c.z = 0; c.rest = true; fx.shake = Math.max(fx.shake, 3 + c.k * 2.2); for (let i = 0; i < 8 + c.k * 8; i++) emit(c.x + (Math.random() - .5) * 40, c.y, 3, { vx: (Math.random() - .5) * 130, vz: 30 + Math.random() * 80, g: 240, life: .9, s: 2, c0: [.40, .34, .33, .12] }); } } }
   function corrupt(r) { const lf = g.life, W = LV.W >> 3, H = LV.H >> 3; for (let y = 40; y < H; y++) for (let x = CAT.x0 >> 3; x < W; x++) if (Math.abs(x * 8 - CAT.hole) < r) lf[y * W + x] = Math.max(0, lf[y * W + x] - .12); }
   function reset() { // deja la nave como antes de la misa
@@ -119,7 +125,7 @@ function Story(g) {
     // asciende y se queda de luna
     go('gather', 5); flames0(1); for (let i = 0; i < 13; i++) { fx.shake = 1.5 + i * .55; rig.jit = i / 16; for (let k = 0; k < 9; k++) { const a = Math.random() * 6.28, r = 90 + Math.random() * 90; emit(d.x + Math.cos(a) * r, 424 + Math.sin(a) * 26, 2 + Math.random() * 20, { vx: -Math.cos(a) * r * 1.5, vz: 60 + Math.random() * 90, life: .6, s: 2, c0: [1, .2, .1, .9] }); } if (i > 5) shed(5, 440, 150); yield .1; }
     // onda expansiva: saltan las vidrieras y se sueltan las lámparas
-    go('burst', 22); rig.jit = .8; yield .09; fx.stop = .1; fx.shake = 20; S.flash = 1; S.flashZ = 150; glassOut(true); for (const c of L.cat.chands) lamp(c, 1); dust(50, 260, d.x); boom(d.x, 120, 70, 380, [1, .2, .1, .9]); for (const f of S.foes) f.vx += Math.sign(f.x - d.x) * 160; yield .95;
+    go('burst', 22); rig.jit = .8; yield .09; fx.stop = .1; fx.shake = 20; S.flash = 1; S.flashZ = 150; glassOut(true); for (const c of L.cat.chands) lamp(c, 1); dust(50, 260, d.x); boom(d.x, 120, 70, 380, [1, .2, .1, .9]); for (const f of S.foes) if (f.st !== 'doom') f.vx += Math.sign(f.x - d.x) * 160; yield .95;
     // sale disparado y atraviesa lo que queda de cúpula
     rig.jit = 0; go('crouch', 13); yield .36; go('rocket', 24); camAt(CAT.hole - 20, 402, 5.5); dust(50, 280, d.x); boom(d.x, 10, 60, 300, [.5, .42, .4, .1]); fx.shake = 14; yield* tween(.4, u => { d.z = 352 * u * u; if (Math.random() < .8) emit(d.x + (Math.random() - .5) * 30, 426, d.z + 10, { vx: (Math.random() - .5) * 40, vz: -60, life: .7, s: 3, c0: [1, .22, .1, .9] }); });
     go('smash', 26); fx.stop = .2; fx.shake = 26; S.flash = 1.2; S.flashZ = 500; ruin(true); boom(CAT.hole, 520, 110, 420, [.6, .5, .44, .1]); boom(CAT.hole, 500, 60, 320, [1, .2, .1, .9]);
@@ -133,12 +139,12 @@ function Story(g) {
 
   function* fight() {
     S.phase = 'combate'; zone('catedral'); crash(); if (S.debris.length) L.cat.hole.s = 'dome4'; else ruin(false); clearWax(); S.demon = null; S.curse = [0, 0, 0, 0]; S.eye = 1; flames0(0); Object.assign(S, { on: true, noVision: true, raise: 0, indoor: 1, allAlive: false, fr: null, cam: null, hp: S.maxHp, safe: 1, dark: 0, lock: false }); hush(); corrupt(9999);
-    if (!S.foes.length || S.retry) { cast(); if (S.retry) { pr.x = CAT.front; pr.y = 426; } } S.retry = false; for (const f of S.foes) { f.hp = f.max; f.mix = 0; f.wake = 0; setSt(f, 'turn'); f.t = f.ph % 2; } pr.act = null; pr.face = 1;
+    if (!S.foes.length || S.retry) { cast(); if (S.retry) { pr.x = CAT.front; pr.y = 426; } } S.retry = false; for (const c of L.cat.chands) if (c.st === 2) crush(c, false); for (const f of S.foes) { if (f.st === 'dead') continue; f.hp = f.max; f.mix = 0; f.wake = 0; setSt(f, 'turn'); f.t = f.ph % 2; } pr.act = null; pr.face = 1;
     drawHud(); hud.classList.add('on'); hint.textContent = 'L: atacar. J: rodar. K: protegerse. Apágales el mal.'; hint.classList.add('on');
-    const T0 = t; while (S.foes.some(f => f.st !== 'wax')) { if (t - T0 > 12) hint.classList.remove('on'); if (S.hp <= 0) { yield* death(); return; } yield 0; }
+    const T0 = t; while (S.foes.some(f => f.st !== 'wax' && f.st !== 'dead')) { if (t - T0 > 12) hint.classList.remove('on'); if (S.hp <= 0) { yield* death(); return; } yield 0; }
     // después
     S.phase = 'salida'; hint.classList.remove('on'); yield 1; S.lock = true;
-    yield* say('El padre', 'No están muertos. Son cera… y en cada uno queda una llama.'); yield* say('El padre', 'Mientras quede una, la noche no ha ganado.'); hush();
+    yield* say('El padre', 'A los que aplastó la lámpara los he perdido. Los demás son cera… y en cada uno queda una llama.'); yield* say('El padre', 'Mientras quede una, la noche no ha ganado.'); hush();
     S.hp = S.maxHp; drawHud(); camAt(CAT.door - 60, 0, 1.6); yield 1.7; L.cat.door.s = 'bayOpen'; fx.shake = 7; for (let i = 0; i < 50; i++) emit(CAT.door + (Math.random() - .5) * 90, 378, Math.random() * 120, { vx: (Math.random() - .5) * 50, vz: 10, life: 1, s: 2, c0: [.7, .12, .1, .4] }); yield 1.6; S.cam = null; S.lock = false; hint.textContent = 'Sal por la puerta →'; hint.classList.add('on');
     while (pr.x < CAT.door - 16) yield 0; hint.classList.remove('on'); S.lock = true; S.dark = 1; yield 1.1; village();
   }
@@ -156,7 +162,7 @@ function Story(g) {
       const d = S.demon; if (d) { d.t += dt; if (d.later && d.t > d.later[0]) { d.rig.go(d.later[1], d.later[2]); d.later = null; } if (d.rig.update(dt) || !d.rig.p) { const R = g.R(); d.rig.draw(); R.patch('demon', d.rig.sp); if (d.rig.split) R.patch('demonF', d.rig.fr); } if (Math.random() < dt * 22) emit(d.x + (Math.random() - .5) * 70, d.y + .5, d.z + 20 + Math.random() * 170, { vz: 24, life: .9, s: 2, c0: [.55, .04, .05, .5] }); }
       tumble(dt); updateFoes(dt); if (S.hp > 0 && S.phase === 'combate' && (t * 8 | 0) !== ((t - dt) * 8 | 0)) drawHud();
       wait -= dt; for (let i = 0; gen && wait <= 0 && i < 4; i++) { const G = gen, r = G.next(); if (gen !== G) { wait = 0; continue; } if (r.done) { gen = null; break; } wait = r.value || 0; if (!wait) break; } },
-    sprites(sp) { if (!S.on) return; for (const c of S.debris) sp.push({ s: c.s, x: c.x, y: c.y, zo: c.z, flip: c.flip }); for (const f of S.foes) { if (f.st === 'wax') sp.push({ s: 'wax0', x: f.x, y: f.y, flip: f.face < 0 }); else if (f.st === 'melt') { sp.push({ ...body(f), mix: f.mix }); sp.push({ s: 'wax0', x: f.x, y: f.y - .05, flip: f.face < 0, mix: -Math.max(.001, f.mix) }); } else sp.push(body(f)); } const d = S.demon; if (d && d.rig.p) { sp.push({ s: 'demon', x: d.x, y: d.y, zo: d.z }); if (d.rig.split) sp.push({ s: 'demonF', x: d.x, y: 428, zo: d.z + 428 - d.y }); } },
+    sprites(sp) { if (!S.on) return; for (const c of L.cat.chands) if (c.blood) { const k = Math.min(BLOOD_N - 1, Math.sqrt(c.blood) * BLOOD_N | 0); sp.push({ s: 'splat' + k, x: c.x, y: 372.5, zo: 8 }, { s: 'pool' + k, x: c.x, y: 380, flip: c.x > CAT.hole }); } for (const c of S.debris) sp.push({ s: c.s, x: c.x, y: c.y, zo: c.z, flip: c.flip }); for (const f of S.foes) { if (f.st === 'dead') sp.push({ s: 'dead' + f.k + f.b, x: f.x, y: f.y, flip: f.face < 0 }); else if (f.st === 'wax') sp.push({ s: 'wax0', x: f.x, y: f.y, flip: f.face < 0 }); else if (f.st === 'melt') { sp.push({ ...body(f), mix: f.mix }); sp.push({ s: 'wax0', x: f.x, y: f.y - .05, flip: f.face < 0, mix: -Math.max(.001, f.mix) }); } else sp.push(body(f)); } const d = S.demon; if (d && d.rig.p) { sp.push({ s: 'demon', x: d.x, y: d.y, zo: d.z }); if (d.rig.split) sp.push({ s: 'demonF', x: d.x, y: 428, zo: d.z + 428 - d.y }); } },
     lights(a) { const d = S.demon; if (d && d.rig.p) { const q = d.rig.p, i = .25 + q.glow * .5, hx = d.x + q.lean + q.hx, hz = d.z + q.sh + q.hz; // brasa del pecho hacia el suelo, velas por detrás y un filo pálido que separa el hueso
         a.push({ x: d.x + q.lean * .6, y: d.y + 46, z: d.z + 14, r: 130 + q.glow * 90, c: [i * 1.1, i * .15, i * .1] }); a.push({ x: hx, y: d.y - 26, z: hz + 46, r: 130, c: [.8 * q.fire, .13 * q.fire, .1 * q.fire] }); a.push({ x: hx - 46, y: d.y + 34, z: hz + 34, r: 118, c: [.62, .6, .66] }); } if (S.flash > 0) a.push({ x: CAT.hole, y: 440, z: S.flashZ || 180, r: 620, c: [2.2 * S.flash, 1.5 * S.flash, 1.3 * S.flash] }); }
   });

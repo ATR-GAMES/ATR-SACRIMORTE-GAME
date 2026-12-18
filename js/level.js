@@ -126,6 +126,7 @@ function buildLevel() {
   // prólogo
   const cat = buildCathedral(A, P, put, stamp, (x, y, z, rad, red, i, fl) => L(x, y, z, rad, red, i, fl), flames);
   for (let k = 0; k < 3; k++) for (let b = 0; b < 2; b++) for (const [an, n] of Object.entries(FOLK)) for (let f = 0; f < n; f++) A['f' + k + b + an + f] = drawFolk(k, b, !'pqs'.includes(an), an, f);
+  for (let k = 0; k < 3; k++) for (const b of [0, 1]) A['dead' + k + b] = drawDead(k, b); bloodPool().forEach((q, k) => A['pool' + k] = q); bloodWall().forEach((q, k) => A['splat' + k] = q);
   A.demon = new Ink(); A.demonF = new Ink(); // huecos que el demonio rellena en vivo
   return { A, put, cat, dummies, lights, flames, crows, watchers, ground: buildGround() };
 }

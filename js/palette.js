@@ -51,6 +51,7 @@ mat('CAPA',   '10060f 2e1528 552a48 80446c b474a0');
 mat('OCRE',   '24120c 5a3018 94602e c08a48 e6bc78');
 mat('PELO',   '0c080c 1e1518 362629 54403e 7c6258');
 mat('CARNE',  '060208 1c0710 3c0e18 6a1c20 a84a38');
+mat('SANGRE', '0e0105 34030e 780816 ba1820 ff8c78');
 
 // Textura LUT: 8 tonos x 64 materiales x 2 mundos (apilados en vertical).
 function paletteTexture() {

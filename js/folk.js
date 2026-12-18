@@ -8,6 +8,28 @@ const FOLK_HEAD = {
 };
 // Altura de hombros de pie y sentado. El padre mide unos 66: el hombre casi lo iguala, la anciana va encorvada
 const FOLK_H = [[48, 42], [51, 44], [45, 39]];
+// Aplastado por la lámpara: el cuerpo tumbado, vencido y empapado
+function drawDead(kind, b) {
+  const a = drawFolk(kind, b, true, 's', 0), sp = new Spr(108, 42, 54, 38);
+  for (let y = 0; y < 38; y++) for (let x = 0; x < 108; x++) { const sag = Math.sin(x / 108 * 3.1) * 3, Y = Math.round(97 - x * .98), X = Math.round(41 + (26 + sag - y) / .62); if (X < 0 || Y < 0 || X >= a.w || Y >= a.h) continue; const i = Y * a.w + X; if (!a.m[i]) continue; const n = vnoise(x / 6 + kind * 9, y / 4, 21 + b) + (1 - Math.abs(x - 58) / 60) * .16; if (n > .86 && y > 5) sp.set(x, y, M.SANGRE, 2.6 + (n - .86) * 9 + (y < 20 ? .8 : 0), 0, .6); else sp.set(x, y, a.m[i], a.s[i] * (y > 28 ? .7 : 1), a.nx[i], a.ny[i]); }
+  return sp.outline(1.2);
+}
+// Sangre que avanza: cada píxel guarda cuándo se moja y cada dibujo enseña lo mojado hasta entonces
+const BLOOD_N = 12;
+function bloodFrames(W, H, ax, ay, z, when) {
+  const T = new Float32Array(W * H).fill(9); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) T[y * W + x] = when(x - ax, y);
+  return Array.from({ length: BLOOD_N }, (_, k) => { const q = (k + 1) / BLOOD_N, sp = new Spr(W, H, ax, ay), on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && T[y * W + x] <= q;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) { const up = !on(x, y - 1) || !on(x - 1, y), dn = !on(x, y + 1) || !on(x + 1, y), n = vnoise(x / 7, y / 2.4, 61); sp.set(x, y, M.SANGRE, up ? 4.4 : dn ? 1.6 : n > .78 ? 6.4 : n > .7 ? 4.6 : 2.7 + n, 0, z ? .5 : 1, .05, z ? -1 : 0); } return sp; });
+}
+function bloodPool() { // charco en el suelo, con regueros que bajan hacia la alfombra
+  const R = [[-44, 34, 5], [-17, 60, 2], [9, 45, 8], [33, 68, 3], [52, 28, 9]];
+  return bloodFrames(176, 84, 88, 0, 0, (x, y) => { let t = Math.hypot(x / 76, (y - 11) / 11.5) + (vnoise(x / 9 + 30, y / 4, 71) - .5) * .62; t = t < 1 ? t * .62 : 9;
+    for (const [x0, l, s] of R) { const j = y - 13; if (j < 0 || j > l) continue; const cx = x0 - j * .34 + (vnoise(j / 9, s, 73) - .5) * 13, w = 1.5 + vnoise(j / 6, s, 74) * 1.8 + (j > l - 5 ? 1.2 : 0); if (Math.abs(x - cx) < w) t = Math.min(t, .34 + j / l * .6 + Math.abs(x - cx) * .012); } return t; });
+}
+function bloodWall() { // salpicadura en el muro, que chorrea
+  const r = RNG(83), D = []; for (let i = 0; i < 74; i++) { const a = r() * 3.14, d = 12 + r() * 60; D.push([Math.cos(a) * d * 1.05, 72 - Math.sin(a) * d * .95, i < 14 ? 1.8 + r() * 2.2 : .7 + r() * 1.1, i < 18 ? 10 + r() * 36 : 0, a]); }
+  return bloodFrames(150, 92, 75, 91, 1, (x, y) => { let t = 9; for (const [X, Y, R, l, a] of D) { const dx = x - X, dy = y - Y, c = Math.cos(a), s = -Math.sin(a), u = dx * c + dy * s, v = dy * c - dx * s, d = Math.hypot(u > 0 ? u / 2.6 : u / 1.3, v) + (vnoise(x / 1.7, y / 1.7, 85) - .5) * 1.8; if (d < R) t = Math.min(t, .02); const j = y - Y; if (l && j > 0 && j < l && Math.abs(x - X) < (j > l - 3 ? 1.3 : .8)) t = Math.min(t, .08 + j / l * .9); } return t; });
+}
 function drawFolk(kind, b, demon, an, f) {
   const sp = new Spr(86, 100, 41, 94), cx = 41, g = 94, [SH, SIT] = FOLK_H[kind], K = SH / 39, r = RNG(kind * 9 + 3), skin = demon ? M.PALE : M.SKIN, cloth = (b ? [M.PURP, M.BLUE, M.BROWN] : [M.BLUE, M.OLIVE, M.PURP])[kind], hair = [M.BONE, M.BROWN, M.HAIR][kind], skirt = kind !== 1;
   const a = f / FOLK[an] * 6.2832, sn = Math.sin(a), cs = Math.cos(a), ds = demon ? -2 : 0;
